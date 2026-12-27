@@ -349,6 +349,31 @@
   #mapControls{position:sticky;top:8px;z-index:6;display:flex;gap:8px;justify-content:center;margin:0 0 18px}
   #mapControls button{border:2px solid rgba(255,255,255,.4);background:rgba(10,12,28,.88);color:#fff;border-radius:99px;padding:9px 16px;font-family:inherit;font-weight:1000;font-size:14px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.4)}
   #mapControls button:active{transform:scale(.95)}
+  /* ---------- V15: modo celular limpo ---------- */
+  body.mobileMode .airLetter,body.mobileMode .giantLetters,body.mobileMode #worldFx,
+  body.mobileMode #monsterSpeech,body.mobileMode #typeMeterWrap,body.mobileMode .firework{display:none!important}
+  body.mobileMode #harbor{opacity:.45}
+  body.mobileMode #monster{animation:none;transform:translateX(-50%)}
+  body.mobileMode .cloud{animation:none}
+  body.mobileMode[data-tier="16"] #scene,body.mobileMode[data-tier="16"] #kbWrap{animation:none}
+  body.mobileMode #kb{transform:rotateX(4deg);transition:none}
+  body.mobileMode .key{box-shadow:0 4px 0 #8f8262,0 6px 8px rgba(0,0,0,.45)}
+  body.mobileMode .key.hint{transform:none}
+  body.mobileMode #wordZone{transform:none;gap:4px;bottom:3%}
+  body.mobileMode #wordCard{transform:none;padding:5px 18px 7px}
+  body.mobileMode #word{font-size:clamp(28px,9vw,42px)}
+  body.mobileMode #meaning,body.mobileMode #nextWord{font-size:13px;padding:3px 12px}
+  body.mobileMode #speakBtn{font-size:12px;padding:4px 12px}
+  body.mobileMode #coinHud{top:calc(env(safe-area-inset-top) + 68px);font-size:15px;padding:4px 11px}
+  body.mobileMode #livesHud{top:calc(env(safe-area-inset-top) + 68px);font-size:14px;padding:4px 10px}
+  body.mobileMode #powerBar{top:calc(env(safe-area-inset-top) + 106px)}
+  body.mobileMode .powerChip{font-size:11px;padding:3px 9px}
+  body.mobileMode #bigCombo{font-size:30px;top:24%}
+  body.mobileMode #praise{font-size:34px;top:22%}
+  body.mobileMode #powerBanner .ic{font-size:42px}
+  body.mobileMode #powerBanner .nm{font-size:26px}
+  body.mobileMode #powerBanner .ds{font-size:13px}
+  body.mobileMode #comboBanner{font-size:34px}
   @media (max-height:640px){.key{height:48px;font-size:17px}#fxWord{font-size:30px;height:34px}}
 </style>
 </head>
@@ -581,6 +606,10 @@
         <div class="settingRow">
           <div><div class="t">Efeitos 3D</div><div class="d">A cena, o monstro, a palavra e o teclado inclinam e têm profundidade conforme você toca e move o dedo.</div></div>
           <button class="switch on" id="fx3dSwitch" aria-label="Efeitos 3D"></button>
+        </div>
+        <div class="settingRow">
+          <div><div class="t">📱 Modo celular</div><div class="d">Tela limpa no celular: tira as animações e enfeites, deixa só combo, acertos rápidos, vibração e tiros nas letras. Teclado mais reto.</div></div>
+          <button class="switch" id="mobileSwitch" aria-label="Modo celular"></button>
         </div>
       </div>
       <div class="card">
@@ -848,6 +877,7 @@ const OUTFITS=[
 settings.difficulty=settings.difficulty||"auto";
 settings.reduceFx=!!settings.reduceFx;
 settings.fx3d=settings.fx3d!==false;
+if(settings.mobileMode===undefined)settings.mobileMode=window.matchMedia("(max-width:640px)").matches||("ontouchstart" in window&&window.innerWidth<900);
 let learn={words:{},recent:{pt:[],en:[],es:[]},history:[],goals:{date:"",progress:{},claimed:{}},ach:{},trophies:[],prizes:{},records:{score:0,combo:0,words:0,ppm:0,accuracy:0,lessons:0,correctStreak:0,byLang:{},free:0},stats:{},bossKills:0,totalWords:0,totalCorrect:0,totalErrors:0,correctStreak:0,adapt:0};
 try{const l=JSON.parse(localStorage.getItem("dm_learn")||"null");if(l)learn=Object.assign(learn,l);}catch(e){}
 learn.words=learn.words||{};learn.recent=Object.assign({pt:[],en:[],es:[]},learn.recent);
@@ -1048,6 +1078,7 @@ function rememberRecent(queue){
   learn.seen[lang]=seenList.slice(-2500);
 }
 function spawnAirLetters(){
+  if(settings.mobileMode){airLetterEls.forEach(e=>e.remove());airLetterEls=[];return;}
   airLetterEls.forEach(e=>e.remove());airLetterEls=[];
   const letters=[...word.replace(/ /g,"")].slice(0,9);
   letters.forEach((ch,i)=>{
@@ -1138,7 +1169,7 @@ function powerBanner(type){
   b.querySelector(".ds").textContent=info.ds;
   b.classList.remove("show");void b.offsetWidth;b.classList.add("show");
   clearTimeout(powerBanner._t);
-  powerBanner._t=setTimeout(()=>b.classList.remove("show"),1900);
+  powerBanner._t=setTimeout(()=>b.classList.remove("show"),settings.mobileMode?900:1900);
 }
 function updatePowerBar(){
   const now=Date.now(),chips=[];
@@ -1169,9 +1200,10 @@ function praise(txt){
   el.textContent=txt||PRAISES[Math.floor(Math.random()*PRAISES.length)];
   el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
   clearTimeout(praise._t);
-  praise._t=setTimeout(()=>el.classList.remove("show"),1250);
+  praise._t=setTimeout(()=>el.classList.remove("show"),settings.mobileMode?650:1250);
 }
 function fireworks(n){
+  if(settings.mobileMode)return;
   if(settings.reduceFx)n=Math.ceil(n/2);
   const icons=["🎆","🎇","✨","🥳","🔥","⭐","🎉"];
   for(let i=0;i<n;i++){
@@ -1312,7 +1344,7 @@ function earnCoins(n,x,y){
   learn.coins+=n;updateCoins();
   const hud=$("coinHud");hud.classList.remove("pop");void hud.offsetWidth;hud.classList.add("pop");
   const s=scene.getBoundingClientRect();
-  const count=settings.reduceFx?4:Math.min(16,4+Math.floor(n/4));
+  const count=settings.mobileMode?3:settings.reduceFx?4:Math.min(16,4+Math.floor(n/4));
   for(let i=0;i<count;i++){
     const c=document.createElement("div");c.className="coinFly";c.textContent="🪙";
     c.style.left=(x-13)+"px";c.style.top=(y-13)+"px";fx.appendChild(c);
@@ -1326,6 +1358,7 @@ function earnCoins(n,x,y){
   floatText(x,y-54,"+"+n+" 🪙","#ffd23e",27);
 }
 function explosionFx(x,y,big){
+  if(settings.mobileMode){burst(x,y,big?14:6,big);return;}
   const ring=document.createElement("div");ring.className="shockwave";
   ring.style.left=x+"px";ring.style.top=y+"px";fx.appendChild(ring);
   const size=big?300:150;
@@ -1371,6 +1404,7 @@ function shoot(fromEl,big){
   return{x:tx,y:ty};
 }
 function burst(x,y,n,big){
+  if(settings.mobileMode)n=Math.min(n,big?14:7);
   if(settings.reduceFx)n=Math.ceil(n/3);
   const colors=big?["#ffd23e","#ff8a3d","#ff453a","#fff"]:["#37e0ff","#aef3ff","#ffd23e","#fff"];
   for(let i=0;i<n;i++){
@@ -2122,6 +2156,8 @@ function refreshSettings(){
   $("hintSwitch").classList.toggle("on",settings.hint);
   $("fxSwitch").classList.toggle("on",settings.reduceFx);
   $("fx3dSwitch").classList.toggle("on",settings.fx3d);
+  $("mobileSwitch").classList.toggle("on",settings.mobileMode);
+  document.body.classList.toggle("mobileMode",settings.mobileMode);
   document.querySelectorAll("#diffRow .segBtn").forEach(b=>b.classList.toggle("active",b.dataset.diff===settings.difficulty));
 }
 function renderVocab(){
@@ -2227,6 +2263,13 @@ $("vibeSwitch").addEventListener("click",()=>{settings.vibe=!settings.vibe;refre
 $("hintSwitch").addEventListener("click",()=>{settings.hint=!settings.hint;refreshSettings();updateHint();saveAll();});
 $("fxSwitch").addEventListener("click",()=>{settings.reduceFx=!settings.reduceFx;refreshSettings();saveAll();});
 $("fx3dSwitch").addEventListener("click",()=>{settings.fx3d=!settings.fx3d;refreshSettings();resetTilt();saveAll();});
+$("mobileSwitch").addEventListener("click",()=>{
+  settings.mobileMode=!settings.mobileMode;refreshSettings();resetTilt();
+  if(settings.mobileMode){airLetterEls.forEach(e=>e.remove());airLetterEls=[];}
+  else if(word)spawnAirLetters();
+  saveAll();
+  toast(settings.mobileMode?"📱 Modo celular ligado: tela limpa e teclado reto.":"🖥️ Modo celular desligado: efeitos completos.");
+});
 document.querySelectorAll("#diffRow .segBtn").forEach(b=>b.addEventListener("click",()=>{
   settings.difficulty=b.dataset.diff;refreshSettings();saveAll();buzz(25);
 }));
@@ -2306,7 +2349,7 @@ function resetTilt(){
 }
 let tiltRaf=0;
 function applyTilt(clientX,clientY){
-  if(!settings.fx3d||settings.reduceFx)return;
+  if(settings.mobileMode||!settings.fx3d||settings.reduceFx)return;
   if(tiltRaf)return;
   tiltRaf=requestAnimationFrame(()=>{
     tiltRaf=0;
@@ -2329,6 +2372,7 @@ const MONSTER_LINES={
   boss:["EU SOU O CHEFÃO! 👑","Ninguém me derrota! 🔥"]
 };
 function monsterSay(kind){
+  if(settings.mobileMode)return;
   const lines=MONSTER_LINES[kind]||MONSTER_LINES.hit;
   const el=$("monsterSpeech");
   el.textContent=lines[Math.floor(Math.random()*lines.length)];
