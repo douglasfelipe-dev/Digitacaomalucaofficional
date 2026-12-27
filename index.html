@@ -1,0 +1,2389 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Digitação Maluca — Digite e destrua o monstro</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0b0e1a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;background:#0b0e1a}
+  /* ---------- CENA ---------- */
+  #scene{position:relative;flex:1 1 auto;overflow:hidden;background:linear-gradient(180deg,#2b1b4d 0%,#7a2e5e 30%,#e0653a 55%,#f7a44a 68%,#f9c86b 72%)}
+  #sun{position:absolute;left:12%;bottom:24%;width:74px;height:74px;border-radius:50%;background:radial-gradient(circle,#fff6d8,#ffd76e 60%,rgba(255,180,80,0) 72%);filter:blur(1px)}
+  .cloud{position:absolute;height:16px;border-radius:99px;background:rgba(255,190,150,.5);filter:blur(3px);animation:drift linear infinite}
+  @keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(120vw)}}
+  #city{position:absolute;left:0;right:0;bottom:19%;height:64px;background:
+    linear-gradient(180deg,transparent 0 18px,#3a2440 18px) 0 0/46px 100% repeat-x,
+    linear-gradient(180deg,transparent 0 34px,#2c1a33 34px) 18px 0/64px 100% repeat-x;
+    opacity:.9}
+  #water{position:absolute;left:0;right:0;bottom:0;height:20%;background:linear-gradient(180deg,#e8875a,#7a3b63 35%,#2c2a55 100%)}
+  #water::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(178deg,transparent 0 9px,rgba(255,220,170,.25) 9px 11px);animation:shimmer 2.6s linear infinite}
+  @keyframes shimmer{from{background-position:0 0}to{background-position:0 22px}}
+  /* ---------- MONSTRO ---------- */
+  #monster{--hue:0deg;position:absolute;left:50%;bottom:15%;width:min(62vw,300px);transform:translateX(-50%);transform-origin:50% 100%;animation:sway 3.4s ease-in-out infinite;filter:hue-rotate(var(--hue)) drop-shadow(0 10px 18px rgba(0,0,0,.45));transition:filter .08s}
+  @keyframes sway{0%,100%{transform:translateX(-50%) rotate(-1.4deg)}50%{transform:translateX(-50%) rotate(1.4deg) translateY(-4px)}}
+  #monster.hit{filter:hue-rotate(var(--hue)) brightness(2.4) saturate(.2) drop-shadow(0 0 22px #ffb347)}
+  #monster.shake{animation:mshake .28s ease-in-out}
+  @keyframes mshake{0%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 9px)) rotate(-3deg)}55%{transform:translateX(calc(-50% + 8px)) rotate(3deg)}80%{transform:translateX(calc(-50% - 4px))}100%{transform:translateX(-50%)}}
+  #monster .eye{animation:blink 4.2s infinite;transform-origin:center;transform-box:fill-box}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+  #monster .armL{animation:armL 2.8s ease-in-out infinite;transform-origin:85% 15%;transform-box:fill-box}
+  #monster .armR{animation:armR 2.8s ease-in-out infinite;transform-origin:15% 15%;transform-box:fill-box}
+  @keyframes armL{0%,100%{transform:rotate(0)}50%{transform:rotate(-9deg)}}
+  @keyframes armR{0%,100%{transform:rotate(0)}50%{transform:rotate(9deg)}}
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;z-index:6;pointer-events:none}
+  .panel{background:rgba(10,12,28,.72);border:2px solid #f5a623;border-radius:10px;padding:5px 10px;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+  .panel .lab{font-size:9px;letter-spacing:.18em;color:#ffc46b;font-weight:800}
+  .panel .val{font-size:19px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+  #armorBar,#hpBar{width:104px;height:8px;background:#22263f;border-radius:99px;overflow:hidden;margin-top:4px;border:1px solid rgba(255,255,255,.25)}
+  #armorFill{height:100%;width:100%;background:linear-gradient(90deg,#ffd23e,#ff8a3d);transition:width .25s}
+  #hpWrap{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);text-align:center;z-index:6}
+  #hpBar{width:min(38vw,190px);height:11px;margin:3px auto 0}
+  #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ff3b30,#ff9500);transition:width .2s}
+  #hpWrap .lab{font-size:10px;letter-spacing:.22em;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+  #comboBox{text-align:right}
+  #comboVal{color:#ffe14d}
+  #comboVal.pop{animation:pop .18s ease-out}
+  @keyframes pop{50%{transform:scale(1.35)}}
+  /* ---------- PALAVRA ---------- */
+  #wordZone{position:absolute;left:0;right:0;bottom:6%;z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+  #fxWord{height:44px;font-size:38px;font-weight:1000;font-style:italic;letter-spacing:.02em;color:#fff;text-shadow:0 3px 0 #e0653a,0 6px 14px rgba(0,0,0,.55);opacity:0;transform:rotate(-4deg)}
+  #fxWord.show{animation:fxword .85s ease-out forwards}
+  @keyframes fxword{0%{opacity:0;transform:rotate(-4deg) scale(.4)}18%{opacity:1;transform:rotate(-4deg) scale(1.25)}35%{transform:rotate(-4deg) scale(1)}75%{opacity:1}100%{opacity:0;transform:rotate(-4deg) scale(1.05) translateY(-14px)}}
+  #wordCard{background:linear-gradient(180deg,#1b2040,#10142c);border:3px solid #f5a623;border-radius:14px;padding:8px 22px 10px;box-shadow:0 6px 0 rgba(0,0,0,.5),0 12px 26px rgba(0,0,0,.45);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+  #word{font-size:clamp(30px,9vw,44px);font-weight:1000;letter-spacing:.14em;line-height:1;text-align:center}
+  #word span{color:#8b93b8;transition:color .08s}
+  #word span.done{color:#37e0ff;text-shadow:0 0 12px rgba(55,224,255,.8)}
+  #word span.next{color:#fff;text-decoration:underline;text-decoration-color:#ffd23e;text-decoration-thickness:4px;text-underline-offset:5px}
+  #word span.err{color:#ff453a}
+  #timerBar{width:min(64vw,300px);height:7px;background:rgba(10,12,28,.65);border-radius:99px;overflow:hidden;border:1px solid rgba(255,255,255,.3)}
+  #timerFill{height:100%;width:100%;background:linear-gradient(90deg,#37e0ff,#7dff6a);transform-origin:left}
+  #timerFill.low{background:linear-gradient(90deg,#ff453a,#ff9500)}
+  /* ---------- EFEITOS ---------- */
+  #fx{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+  .tracer{position:absolute;height:4px;border-radius:99px;background:linear-gradient(90deg,transparent,#aef3ff,#fff);box-shadow:0 0 10px #37e0ff;transform-origin:0 50%}
+  .spark{position:absolute;width:7px;height:7px;border-radius:2px;pointer-events:none}
+  .floatTxt{position:absolute;font-weight:1000;font-style:italic;text-shadow:0 2px 0 rgba(0,0,0,.45);animation:floatUp .8s ease-out forwards;white-space:nowrap}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-8px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-52px) scale(1)}}
+  .flyLetter{position:absolute;font-weight:1000;color:#37e0ff;text-shadow:0 0 14px rgba(55,224,255,.9),0 3px 0 rgba(0,0,0,.4);transform:translate(-50%,-50%)}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:9;pointer-events:none}
+  #vignette{position:absolute;inset:0;z-index:9;pointer-events:none;box-shadow:inset 0 0 90px rgba(255,40,30,0);transition:box-shadow .15s}
+  #vignette.hurt{box-shadow:inset 0 0 90px rgba(255,40,30,.75)}
+  #scene.shake{animation:sshake .3s ease-in-out}
+  @keyframes sshake{0%{transform:translate(0)}25%{transform:translate(-6px,3px)}55%{transform:translate(5px,-3px)}80%{transform:translate(-3px,1px)}100%{transform:translate(0)}}
+  /* ---------- TECLADO ---------- */
+  #kbWrap{position:relative;flex:0 0 auto;padding:10px 6px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(180deg,#232946,#141830 30%,#0d1024);border-top:3px solid #f5a623;perspective:700px}
+  #turret{position:absolute;top:-26px;left:50%;transform:translateX(-50%);z-index:5;font-size:30px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));transition:transform .06s}
+  #turret.fire{transform:translateX(-50%) translateY(3px) scale(.94)}
+  #kb{transform:rotateX(24deg);transform-origin:50% 100%;display:flex;flex-direction:column;gap:7px;max-width:560px;margin:0 auto}
+  .krow{display:flex;gap:5px;justify-content:center}
+  .key{flex:1 1 0;max-width:52px;height:56px;border:none;border-radius:9px;background:linear-gradient(180deg,#fdf6e3,#e8dcc0 70%,#cfc09c);color:#2a2440;font-size:19px;font-weight:900;font-family:inherit;box-shadow:0 6px 0 #8f8262,0 9px 12px rgba(0,0,0,.5);cursor:pointer;transition:transform .05s,box-shadow .05s,background .1s;position:relative}
+  .key.wide{flex:2.6 1 0;max-width:none;font-size:13px;letter-spacing:.2em}
+  .key:active,.key.pressed{transform:translateY(5px);box-shadow:0 1px 0 #8f8262,0 3px 6px rgba(0,0,0,.5)}
+  .key.hint{background:linear-gradient(180deg,#7df3ff,#25b8e6 70%,#1283b8);color:#04263a;box-shadow:0 6px 0 #0b5d86,0 0 18px rgba(55,224,255,.85)}
+  .key.good{background:linear-gradient(180deg,#b6ff9e,#4ade5a 70%,#22a83e);color:#06340f}
+  .key.bad{background:linear-gradient(180deg,#ffb3ab,#ff5a4d 70%,#d92c1e);color:#fff;animation:keyshake .25s}
+  @keyframes keyshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  /* ---------- OVERLAYS ---------- */
+  .overlay{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,10,24,.82);backdrop-filter:blur(4px);text-align:center;padding:24px}
+  .overlay h1{font-size:clamp(38px,11vw,58px);font-weight:1000;font-style:italic;line-height:.95;background:linear-gradient(180deg,#fff,#ffd23e 55%,#ff8a3d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
+  .overlay p{font-size:16px;line-height:1.45;color:#dfe4ff;max-width:340px}
+  .overlay .big{font-size:20px;font-weight:900;color:#fff}
+  .btn{pointer-events:auto;border:none;border-radius:16px;padding:16px 42px;font-size:21px;font-weight:1000;font-family:inherit;color:#3a1c00;background:linear-gradient(180deg,#ffe14d,#ffb03a);box-shadow:0 7px 0 #b96a12,0 14px 26px rgba(0,0,0,.5);cursor:pointer}
+  .btn:active{transform:translateY(5px);box-shadow:0 2px 0 #b96a12}
+  .hidden{display:none!important}
+  #topBtns{position:absolute;top:calc(env(safe-area-inset-top) + 76px);right:10px;z-index:10;display:flex;gap:8px}
+  .iconBtn{width:40px;height:40px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(10,12,28,.7);color:#fff;font-size:18px;cursor:pointer}
+  /* ---------- V2: cockpit, combo colorido, rank, próxima palavra ---------- */
+  :root{--combo:#37e0ff;--combo2:#1283b8}
+  body[data-tier="2"]{--combo:#7dff6a;--combo2:#22a83e}
+  body[data-tier="4"]{--combo:#ffe14d;--combo2:#d99a12}
+  body[data-tier="8"]{--combo:#ff8a3d;--combo2:#d95d12}
+  body[data-tier="16"]{--combo:#ff3df2;--combo2:#8b2bff}
+  #scene{transition:background 1s}
+  #scene::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;border:10px solid rgba(20,16,34,.92);border-bottom:none;border-radius:26px 26px 0 0;box-shadow:inset 0 0 0 3px #f5a623,inset 0 0 60px rgba(0,0,0,.45)}
+  #scene::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;z-index:5;pointer-events:none;background:repeating-linear-gradient(45deg,#f5a623 0 18px,#17132a 18px 36px)}
+  #comboVal{color:var(--combo);text-shadow:0 0 12px var(--combo)}
+  #wordCard{border-color:var(--combo);box-shadow:0 6px 0 rgba(0,0,0,.5),0 0 22px var(--combo)}
+  #word span.done{color:var(--combo);text-shadow:0 0 12px var(--combo)}
+  .key.hint{background:linear-gradient(180deg,#fff,var(--combo) 55%,var(--combo2));box-shadow:0 6px 0 rgba(0,0,0,.55),0 0 20px var(--combo)}
+  #kbWrap{box-shadow:inset 0 3px 0 var(--combo),0 -8px 34px var(--combo2)}
+  #nextWord{background:rgba(10,12,28,.78);border:2px dashed rgba(255,255,255,.55);border-radius:99px;padding:4px 16px;font-size:14px;font-weight:800;letter-spacing:.12em;color:#dfe4ff}
+  #nextWord b{color:var(--combo)}
+  #comboBanner{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%) rotate(-4deg);z-index:11;font-size:clamp(54px,17vw,92px);font-weight:1000;font-style:italic;color:var(--combo);text-shadow:0 4px 0 rgba(0,0,0,.55),0 0 34px var(--combo);opacity:0;pointer-events:none}
+  #comboBanner.show{animation:comboIn .95s ease-out forwards}
+  @keyframes comboIn{0%{opacity:0;transform:translate(-50%,-50%) rotate(-10deg) scale(.3)}22%{opacity:1;transform:translate(-50%,-50%) rotate(-4deg) scale(1.28)}42%{transform:translate(-50%,-50%) rotate(-4deg) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) rotate(-4deg) scale(1.06)}}
+  body[data-tier="16"] #comboBanner{animation:comboIn .95s ease-out forwards,rainbow .35s linear infinite}
+  @keyframes rainbow{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
+  .keyClone{position:absolute;z-index:12;width:46px;height:46px;border-radius:9px;background:linear-gradient(180deg,#fdf6e3,#e8dcc0);color:#2a2440;font-weight:1000;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 #8f8262,0 12px 18px rgba(0,0,0,.5);pointer-events:none}
+  #monster.roar{animation:roar .7s ease-in-out}
+  @keyframes roar{0%,100%{transform:translateX(-50%) scale(1)}30%{transform:translateX(-50%) scale(1.09) rotate(-2deg)}60%{transform:translateX(-50%) scale(1.05) rotate(2deg)}}
+  .overlay{overflow-y:auto}
+  .nameInput{width:min(300px,84vw);padding:13px 16px;border-radius:14px;border:3px solid #f5a623;background:#10142c;color:#fff;font-size:18px;font-weight:800;text-align:center;font-family:inherit;outline:none}
+  .btnRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .btn.small{padding:11px 18px;font-size:15px;border-radius:13px;background:linear-gradient(180deg,#dfe4ff,#9aa6d8);box-shadow:0 5px 0 #5a6699;color:#141830}
+  .btn.green{background:linear-gradient(180deg,#b6ff9e,#4ade5a);box-shadow:0 7px 0 #1e7d34;color:#06340f}
+  #rankList{width:min(420px,92vw);display:flex;flex-direction:column;gap:6px;text-align:left}
+  .rankRow{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;background:rgba(16,20,44,.92);border:2px solid rgba(245,166,35,.65);border-radius:12px;padding:8px 11px}
+  .rankRow .pos{font-size:19px;font-weight:1000;color:#ffd23e;text-align:center}
+  .rankRow .who{font-weight:900;line-height:1.15}
+  .rankRow .when{font-size:11px;color:#aab3dd;font-weight:700}
+  .rankRow .pts{font-weight:1000;color:#7dff6a;text-align:right;line-height:1.15}
+  .rankRow .pts small{display:block;color:#dfe4ff;font-size:11px}
+  #phaseBanner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:11;text-align:center;opacity:0;pointer-events:none}
+  #phaseBanner.show{animation:phaseIn 1.8s ease-out forwards}
+  #phaseBanner .p1{font-size:16px;font-weight:1000;letter-spacing:.3em;color:#ffd23e;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+  #phaseBanner .p2{font-size:clamp(38px,12vw,64px);font-weight:1000;font-style:italic;text-shadow:0 4px 0 #e0653a,0 8px 22px rgba(0,0,0,.6)}
+  @keyframes phaseIn{0%{opacity:0;transform:translate(-50%,-40%) scale(.7)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}30%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%) scale(1)}}
+  /* ---------- V3: mapa estilo Duolingo, perfil, ajustes ---------- */
+  .screen{position:fixed;inset:0;z-index:30;background:#131f24;color:#fff;display:flex;flex-direction:column;overflow:hidden}
+  .screen.hidden{display:none!important}
+  #mapScroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 110px;position:relative}
+  #mapScroll::before{content:"❄ · ❄ · ❄ · ❄ · ❄ · ❄";position:absolute;top:130px;left:0;right:0;text-align:center;color:rgba(180,230,255,.35);letter-spacing:34px;font-size:13px;pointer-events:none}
+  #topStats{display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;background:#131f24;z-index:2}
+  #miniAvatar{width:48px;height:48px;aspect-ratio:1/1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:27px;line-height:1;border:3px solid rgba(255,255,255,.3);cursor:pointer;flex:0 0 auto;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+  .stat{display:flex;align-items:center;gap:6px;font-weight:1000;font-size:18px}
+  .stat small{font-size:10px;color:#8fa6ad;letter-spacing:.08em}
+  #langRow{display:flex;gap:8px;padding:4px 16px 12px;background:#131f24;z-index:2}
+  .langBtn{flex:1;border:3px solid #37464f;background:#1b2a31;color:#dfe9ec;border-radius:15px;padding:10px 4px;font-family:inherit;font-size:15px;font-weight:1000;cursor:pointer;box-shadow:0 4px 0 #0a1418}
+  .langBtn.active{border-color:#58cc02;background:#213d1a;color:#a5ed6e}
+  #sectionBanner{position:relative;margin:8px 2px 26px;background:#ff86c8;border-radius:20px;padding:20px 20px 18px;box-shadow:0 6px 0 #c44f96}
+  #sectionBanner::before{content:"";position:absolute;top:-13px;left:-4px;right:-4px;height:26px;background:radial-gradient(circle at 8% 100%,#dff6ff 16px,transparent 17px),radial-gradient(circle at 28% 100%,#dff6ff 20px,transparent 21px),radial-gradient(circle at 52% 100%,#dff6ff 15px,transparent 16px),radial-gradient(circle at 74% 100%,#dff6ff 21px,transparent 22px),radial-gradient(circle at 94% 100%,#dff6ff 16px,transparent 17px)}
+  #sectionBanner .s1{font-size:14px;font-weight:900;letter-spacing:.06em;color:#7a1f56}
+  #sectionBanner .s2{font-size:24px;font-weight:1000;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+  #sectionBanner .s3{font-size:13px;font-weight:800;color:#7a1f56;margin-top:3px}
+  #path{display:flex;flex-direction:column;align-items:center;gap:20px;padding-bottom:20px}
+  .nodeWrap{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .node{width:76px;height:70px;border:none;border-radius:50%;font-size:31px;cursor:pointer;font-family:inherit;position:relative;transition:transform .12s}
+  .node:active{transform:translateY(5px)}
+  .node.done{background:#58cc02;box-shadow:0 8px 0 #46a302;color:#fff}
+  .node.current{background:#ff86c8;box-shadow:0 8px 0 #c44f96,0 0 0 6px rgba(255,134,200,.3);color:#fff;width:92px;height:86px;font-size:38px;animation:nodeBounce 1.15s ease-in-out infinite}
+  .node.locked{background:#37464f;box-shadow:0 8px 0 #232f36;color:#7d929c;cursor:default}
+  .node.boss.done{background:#ffc800;box-shadow:0 8px 0 #d9a400}
+  .node.boss.current{background:#ff9600;box-shadow:0 8px 0 #cc7800,0 0 0 6px rgba(255,150,0,.35)}
+  @keyframes nodeBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .nodeLabel{font-size:12px;font-weight:900;color:#a9c0c8;text-align:center}
+  .nodeStars{font-size:13px;letter-spacing:2px;color:#ffc800;min-height:16px}
+  .pathSep{display:flex;align-items:center;gap:14px;width:100%;color:#5f767f;font-weight:900;font-size:15px;margin:8px 0}
+  .pathSep::before,.pathSep::after{content:"";flex:1;height:2px;background:#2c3d45;border-radius:99px}
+  #bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:32;display:flex;justify-content:space-around;padding:10px 8px calc(env(safe-area-inset-bottom) + 10px);background:#131f24;border-top:2px solid #26363e}
+  .navBtn{background:none;border:3px solid transparent;border-radius:15px;font-size:27px;padding:5px 14px;cursor:pointer}
+  .navBtn.active{border-color:#1cb0f6;background:rgba(28,176,246,.14)}
+  body.battling #bottomNav{display:none}
+  .screenHead{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 16px 8px}
+  .screenHead h2{font-size:27px;font-weight:1000}
+  .backBtn{width:42px;height:42px;border-radius:13px;border:2px solid #37464f;background:#1b2a31;color:#fff;font-size:20px;cursor:pointer}
+  .screenBody{flex:1;overflow-y:auto;padding:10px 16px 110px;display:flex;flex-direction:column;gap:14px;align-items:center}
+  #bigAvatar{position:relative;width:164px;height:164px;aspect-ratio:1/1;border-radius:50%;display:flex;align-items:center;justify-content:center;border:6px solid rgba(255,255,255,.28);box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 -14px 28px rgba(0,0,0,.28),inset 0 10px 22px rgba(255,255,255,.18);animation:nodeBounce 2.2s ease-in-out infinite;overflow:hidden;flex:0 0 auto}
+  #bigAvatarEmoji{font-size:96px;line-height:1;display:block;transform:translateY(4px);filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+  #avatarAccessory{position:absolute;top:10px;right:12px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:27px;line-height:1;box-shadow:0 4px 10px rgba(0,0,0,.35);z-index:2}
+  #avatarAccessory:empty{display:none}
+  .card{width:min(430px,94vw);background:#1b2a31;border:2px solid #2c3d45;border-radius:20px;padding:16px}
+  .card h3{font-size:16px;margin-bottom:10px}
+  .xpBar{height:16px;background:#26363e;border-radius:99px;overflow:hidden}
+  .xpFill{height:100%;background:linear-gradient(90deg,#58cc02,#a5ed6e);border-radius:99px;transition:width .5s}
+  .gridStats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(430px,94vw)}
+  .gridStats .card{width:auto;text-align:center}
+  .gridStats .num{font-size:27px;font-weight:1000}
+  .gridStats .cap{font-size:12px;color:#8fa6ad;font-weight:800}
+  #outfitRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .outfit{width:64px;height:64px;border-radius:50%;border:4px solid #37464f;font-size:31px;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center}
+  .outfit.active{border-color:#58cc02;transform:scale(1.1)}
+  .outfit.locked{filter:grayscale(1);opacity:.45}
+  .outfit small{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:900;color:#8fa6ad;white-space:nowrap}
+  .weekRow{display:flex;gap:7px;justify-content:center}
+  .dayDot{width:38px;height:46px;border-radius:12px;background:#26363e;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#8fa6ad}
+  .dayDot.on{background:#ff9600;color:#fff}
+  .dayDot.today{outline:3px solid #1cb0f6}
+  .settingRow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:2px solid #26363e}
+  .settingRow:last-child{border-bottom:none}
+  .settingRow .t{font-weight:1000;font-size:16px}
+  .settingRow .d{font-size:13px;color:#8fa6ad;line-height:1.35;margin-top:2px}
+  .switch{flex:0 0 auto;width:62px;height:36px;border-radius:99px;border:none;background:#37464f;position:relative;cursor:pointer;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s}
+  .switch.on{background:#58cc02}
+  .switch.on::after{left:30px}
+  #meaning{font-size:16px;font-weight:900;color:#ffe9b8;text-shadow:0 2px 8px rgba(0,0,0,.65);background:rgba(10,12,28,.62);padding:3px 14px;border-radius:99px}
+  #lessonProgress{font-size:13px;font-weight:1000;letter-spacing:.1em;color:#fff;background:rgba(10,12,28,.72);border:2px solid var(--combo);padding:4px 14px;border-radius:99px}
+  #monster.dying{animation:dying 1s ease-in forwards}
+  @keyframes dying{0%{transform:translateX(-50%) scale(1.12) rotate(0)}35%{transform:translateX(-50%) scale(1.05) rotate(-7deg)}100%{transform:translateX(-50%) translateY(46%) scale(.55) rotate(16deg);opacity:0}}
+  #monster.rising{animation:rising .8s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes rising{0%{transform:translateX(-50%) translateY(55%) scale(.6);opacity:0}100%{transform:translateX(-50%) translateY(0) scale(1);opacity:1}}
+  #monster.bossSize{width:min(76vw,360px)}
+  .starsBig{font-size:52px;letter-spacing:8px;animation:pop .6s ease-out}
+  /* ---------- V4: abertura, vocabulário, conquistas ---------- */
+  #splash{position:fixed;inset:0;z-index:90;background:radial-gradient(circle at 50% 30%,#1d3a44,#0d171c 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;color:#fff;text-align:center;padding:20px}
+  #splash.gone{opacity:0;pointer-events:none;transition:opacity .45s}
+  #splashMonster{font-size:104px;line-height:1;animation:splashMonster 1.1s cubic-bezier(.2,1.5,.4,1) both,nodeBounce 1.6s ease-in-out 1.1s infinite;filter:drop-shadow(0 16px 22px rgba(0,0,0,.5))}
+  @keyframes splashMonster{0%{transform:translateY(90px) scale(.5);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+  #splashKeys{display:flex;gap:6px;animation:splashKeys .7s .35s cubic-bezier(.2,1.5,.4,1) both}
+  @keyframes splashKeys{0%{transform:translateY(70px);opacity:0}100%{transform:translateY(0);opacity:1}}
+  #splashKeys span{width:42px;height:42px;border-radius:9px;background:linear-gradient(180deg,#fdf6e3,#e8dcc0);color:#2a2440;font-weight:1000;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 0 #8f8262}
+  #splashTitle{font-size:clamp(40px,12.5vw,68px);font-weight:1000;font-style:italic;line-height:1.02;letter-spacing:.01em}
+  #splashTitle span{display:inline-block;opacity:0;animation:letterIn .55s cubic-bezier(.2,1.6,.4,1) forwards;text-shadow:0 4px 0 rgba(0,0,0,.45)}
+  @keyframes letterIn{0%{opacity:0;transform:translateY(-56px) rotate(-14deg) scale(.4)}70%{opacity:1;transform:translateY(6px) rotate(3deg) scale(1.14)}100%{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
+  #splashSub{font-weight:900;color:#cfe3ea;opacity:0;animation:letterIn .6s 1.75s ease-out forwards}
+  #splashLangs{font-weight:800;color:#8fa6ad;font-size:14px;opacity:0;animation:letterIn .6s 2s ease-out forwards}
+  #skipSplash{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:99px;padding:11px 20px;font-family:inherit;font-weight:1000;font-size:15px;cursor:pointer}
+  .flyLetterSplash{position:absolute;font-weight:1000;pointer-events:none;animation:flyUp 2.6s ease-out forwards}
+  @keyframes flyUp{0%{transform:translateY(30px) rotate(0);opacity:0}18%{opacity:1}100%{transform:translateY(-190px) rotate(160deg);opacity:0}}
+  #worldFx{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;font-size:22px}
+  #worldFx span{position:absolute;opacity:.75;animation:worldFloat 5s ease-in-out infinite alternate}
+  @keyframes worldFloat{0%{transform:translateY(0) rotate(-6deg)}100%{transform:translateY(-26px) rotate(8deg)}}
+  #bossIntro{position:fixed;inset:0;z-index:60;background:rgba(5,2,14,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;text-align:center}
+  #bossIntro.hidden{display:none}
+  #bossIntro .bEmoji{font-size:110px;animation:splashMonster .8s cubic-bezier(.2,1.5,.4,1) both}
+  #bossIntro .bName{font-size:clamp(30px,9vw,46px);font-weight:1000;font-style:italic;color:#ffd23e;text-shadow:0 4px 0 #b45309}
+  #bossIntro .bHp{width:min(320px,80vw);height:16px;background:#37464f;border-radius:99px;overflow:hidden}
+  #bossIntro .bHp div{height:100%;background:linear-gradient(90deg,#ff3b6b,#ff8a3d)}
+  .segRow{display:flex;gap:6px;flex-wrap:wrap}
+  .segBtn{flex:1;border:3px solid #37464f;background:#131f24;color:#dfe9ec;border-radius:12px;padding:9px 2px;font-family:inherit;font-weight:1000;font-size:13px;cursor:pointer;min-width:56px}
+  .segBtn.active{border-color:#58cc02;background:#213d1a;color:#a5ed6e}
+  .vocabRow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#131f24;border:2px solid #2c3d45;border-radius:14px;padding:10px 12px;width:100%}
+  .vocabRow .w{font-weight:1000;font-size:17px}
+  .vocabRow .m{color:#8fa6ad;font-size:13px;font-weight:700;line-height:1.35}
+  .favBtn{background:none;border:none;font-size:24px;cursor:pointer}
+  .badge{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:1000;background:#26363e;color:#dfe9ec}
+  .badge.master{background:#213d1a;color:#a5ed6e}.badge.review{background:#4a2a12;color:#ffb03a}
+  .achGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(430px,94vw)}
+  .achCard{background:#1b2a31;border:2px solid #2c3d45;border-radius:16px;padding:13px;text-align:center}
+  .achCard.locked{filter:grayscale(1);opacity:.5}
+  .achCard .ic{font-size:40px}
+  .achCard .nm{font-weight:1000;margin:4px 0 2px}
+  .achCard .ds{font-size:12px;color:#8fa6ad;font-weight:700;line-height:1.35}
+  .trophyRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .trophy{width:76px;text-align:center;background:#131f24;border:2px solid #d9a400;border-radius:15px;padding:9px 4px}
+  .trophy .ic{font-size:36px}.trophy .nm{font-size:11px;font-weight:1000;line-height:1.2}
+  .barChart{display:flex;align-items:flex-end;gap:7px;height:110px;padding-top:8px}
+  .barCol{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+  .barCol .bar{width:100%;max-width:34px;background:linear-gradient(180deg,#1cb0f6,#58cc02);border-radius:8px 8px 3px 3px;min-height:4px}
+  .barCol small{font-size:10px;color:#8fa6ad;font-weight:900}
+  .goalRow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:2px solid #26363e;font-weight:800}
+  .goalRow:last-child{border-bottom:none}
+  #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-90px);z-index:95;background:#213d1a;border:3px solid #58cc02;color:#fff;border-radius:17px;padding:12px 18px;font-weight:1000;text-align:center;box-shadow:0 14px 30px rgba(0,0,0,.45);transition:transform .35s;max-width:92vw}
+  #toast.show{transform:translate(-50%,0)}
+  #chest{font-size:86px;line-height:1;animation:chestOpen 1s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes chestOpen{0%{transform:scale(.3) rotate(-12deg);opacity:0}60%{transform:scale(1.25) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+  .node.prize{box-shadow:0 8px 0 #b45309,0 0 0 5px rgba(255,200,0,.45)}
+  .node.done{animation:sparkleNode 2.4s ease-in-out infinite}
+  @keyframes sparkleNode{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+  .mapMascot{position:absolute;right:-44px;top:-8px;font-size:34px;animation:nodeBounce 1s ease-in-out infinite;pointer-events:none}
+  .nodeWrap{position:relative}
+  @media (prefers-reduced-motion:reduce){#splashMonster,#splashKeys,#bigAvatar,.node.current{animation-duration:.01s!important}}
+  /* ---------- V5: efeitos 3D, febre, voz, fala do monstro ---------- */
+  :root{--rx:0deg;--ry:0deg;--px:0px;--py:0px}
+  #scene{perspective:900px;transform-style:preserve-3d}
+  #worldFx{transform:translate(calc(var(--px)*-.6),calc(var(--py)*-.6))}
+  .cloud{margin-left:var(--px)}
+  @keyframes sway{0%,100%{transform:translateX(-50%) rotate(-1.4deg) rotateY(var(--ry)) rotateX(var(--rx))}50%{transform:translateX(-50%) rotate(1.4deg) translateY(-4px) rotateY(var(--ry)) rotateX(var(--rx))}}
+  #monster{filter:hue-rotate(var(--hue)) drop-shadow(calc(var(--px)*-.8) 18px 18px rgba(0,0,0,.5))}
+  #wordZone{transform:perspective(700px) rotateX(calc(var(--rx)*-.7)) rotateY(calc(var(--ry)*.7))}
+  #wordCard{transform:translateZ(46px);transform-style:preserve-3d}
+  #word span{display:inline-block;transition:transform .18s}
+  #word span.done{transform:translateY(-3px) rotateX(360deg) scale(1.12)}
+  #kb{transform:rotateX(calc(24deg + var(--rx))) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .12s ease-out}
+  .key{transform-style:preserve-3d}
+  .key:active,.key.pressed{transform:translateY(5px) translateZ(-8px) rotateX(-7deg)}
+  .key.hint{transform:translateZ(14px) translateY(-3px)}
+  #splashTitle span{text-shadow:0 2px 0 rgba(0,0,0,.35),0 4px 0 rgba(0,0,0,.3),0 7px 0 rgba(0,0,0,.25),0 12px 22px rgba(0,0,0,.55)}
+  #mapScroll{perspective:800px}
+  .node{transform-style:preserve-3d}
+  .node.current{box-shadow:0 10px 0 #c44f96,0 18px 28px rgba(0,0,0,.45),0 0 0 6px rgba(255,134,200,.3)}
+  body[data-tier="16"] #scene{animation:feverHue 1.1s linear infinite}
+  @keyframes feverHue{0%{filter:hue-rotate(0) saturate(1.25)}100%{filter:hue-rotate(360deg) saturate(1.25)}}
+  body[data-tier="16"] #kbWrap{animation:rainbow .5s linear infinite}
+  #monsterSpeech{position:absolute;left:50%;top:13%;transform:translateX(-50%) rotate(-3deg) scale(.6);z-index:9;background:#fff;color:#241f3d;font-weight:1000;font-size:16px;padding:9px 16px;border-radius:18px;box-shadow:0 8px 20px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:all .22s cubic-bezier(.2,1.6,.4,1);max-width:82vw;text-align:center}
+  #monsterSpeech::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:6px solid transparent;border-top:10px solid #fff;border-bottom:none}
+  #monsterSpeech.show{opacity:1;transform:translateX(-50%) rotate(-3deg) scale(1)}
+  #speakBtn{pointer-events:auto;border:2px solid rgba(255,255,255,.55);background:rgba(10,12,28,.78);color:#fff;border-radius:99px;padding:6px 16px;font-family:inherit;font-weight:1000;font-size:14px;cursor:pointer}
+  #speakBtn:active{transform:scale(.94)}
+  /* ---------- V6: porto igual à referência, moedas, explosões ---------- */
+  #harbor{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:1;pointer-events:none;transform:translate(calc(var(--px)*-.35),0)}
+  #harbor svg{width:100%;height:100%;display:block}
+  #coinHud{position:absolute;top:calc(env(safe-area-inset-top) + 76px);left:12px;z-index:10;background:rgba(10,12,28,.82);border:3px solid #ffc800;border-radius:99px;padding:6px 15px;font-weight:1000;font-size:18px;color:#ffd23e;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+  #coinHud.pop{animation:pop .35s ease-out}
+  .coinFly{position:absolute;z-index:14;font-size:27px;pointer-events:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.5))}
+  .shockwave{position:absolute;z-index:12;border:6px solid rgba(255,210,62,.95);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+  .flashFx{position:absolute;inset:0;z-index:11;background:radial-gradient(circle at 50% 42%,rgba(255,240,180,.95),rgba(255,140,60,.35) 42%,transparent 72%);pointer-events:none}
+  #bigCombo{position:absolute;right:8px;top:30%;z-index:9;font-size:clamp(38px,11vw,58px);font-weight:1000;font-style:italic;color:var(--combo);text-shadow:0 4px 0 rgba(0,0,0,.55),0 0 26px var(--combo);transform:rotate(6deg);opacity:0;pointer-events:none;text-align:center;line-height:.95}
+  #bigCombo.show{opacity:1}
+  #bigCombo small{display:block;font-size:13px;letter-spacing:.25em;color:#fff}
+  .dmgNum{position:absolute;z-index:13;font-weight:1000;font-style:italic;pointer-events:none;text-shadow:0 3px 0 rgba(0,0,0,.55)}
+  #monsterName{text-transform:uppercase;letter-spacing:.08em}
+  .giantLetters{position:absolute;left:4%;top:17%;z-index:1;font-size:clamp(44px,13vw,76px);font-weight:1000;color:rgba(255,255,255,.16);letter-spacing:.04em;transform:perspective(500px) rotateY(18deg) rotateX(8deg);pointer-events:none;text-shadow:4px 4px 0 rgba(0,0,0,.18)}
+  /* ---------- V7: medidor de digitação, letras no ar ---------- */
+  body[data-tier="3"]{--combo:#ffe14d;--combo2:#d99a12}
+  body[data-tier="6"]{--combo:#ff8a3d;--combo2:#d95d12}
+  body[data-tier="10"]{--combo:#ff3b6b;--combo2:#a21caf}
+  #typeMeterWrap{width:min(430px,88vw);background:rgba(10,12,28,.82);border:2px solid rgba(255,255,255,.35);border-radius:99px;padding:5px 10px 7px;pointer-events:none}
+  #typeMeterLab{display:flex;justify-content:space-between;font-size:11px;font-weight:1000;letter-spacing:.08em;color:#dfe4ff}
+  #typeMeterLab b{color:var(--combo);font-size:14px}
+  #typeMeter{height:13px;background:#26363e;border-radius:99px;overflow:hidden;margin-top:3px}
+  #typeMeterFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#37e0ff,#7dff6a,#ffe14d,#ff8a3d,#ff3df2);transition:width .16s ease-out}
+  .airLetter{position:absolute;z-index:8;width:44px;height:44px;border-radius:11px;background:linear-gradient(180deg,#fff,#ffe9b8);color:#2a2440;font-size:23px;font-weight:1000;display:flex;align-items:center;justify-content:center;box-shadow:0 7px 0 #b45309,0 14px 22px rgba(0,0,0,.45);pointer-events:none;animation:airFloat 1.7s ease-in-out infinite alternate}
+  @keyframes airFloat{0%{transform:translateY(0) rotate(-7deg) rotateY(-18deg)}100%{transform:translateY(-24px) rotate(8deg) rotateY(22deg)}}
+  .airLetter.hitAir{animation:airExplode .38s ease-out forwards}
+  @keyframes airExplode{0%{transform:scale(1.25) rotate(0);opacity:1}100%{transform:scale(2.1) rotate(160deg);opacity:0}}
+  /* ---------- V8: poderes e prêmios ---------- */
+  #powerBar{position:absolute;top:calc(env(safe-area-inset-top) + 122px);left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw;pointer-events:none}
+  .powerChip{background:linear-gradient(180deg,#3b2d6b,#1d1933);border:2px solid #ffd23e;color:#fff;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:1000;box-shadow:0 6px 16px rgba(0,0,0,.45);animation:pop .35s ease-out}
+  .powerChip b{color:#ffd23e}
+  #powerBanner{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) scale(.6) rotate(-4deg);z-index:16;text-align:center;pointer-events:none;opacity:0;transition:all .28s cubic-bezier(.2,1.6,.4,1);width:92vw}
+  #powerBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-4deg)}
+  #powerBanner .ic{font-size:74px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+  #powerBanner .nm{font-size:clamp(30px,9vw,46px);font-weight:1000;font-style:italic;color:#ffd23e;text-shadow:0 4px 0 rgba(0,0,0,.6),0 0 30px rgba(255,210,62,.8)}
+  #powerBanner .ds{font-size:17px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.6)}
+  body.frozen #scene{filter:hue-rotate(35deg) saturate(.75) brightness(1.12)}
+  body.fury #monster{filter:hue-rotate(var(--hue)) drop-shadow(0 0 26px rgba(255,90,40,.95))}
+  /* ---------- V9: vidas, elogios, fogos ---------- */
+  #livesHud{position:absolute;top:calc(env(safe-area-inset-top) + 76px);right:64px;z-index:10;background:rgba(10,12,28,.82);border:3px solid #ff3b6b;border-radius:99px;padding:5px 14px;font-size:19px;font-weight:1000;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+  #livesHud.pop{animation:pop .4s ease-out}
+  #praise{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%) scale(.5) rotate(-7deg);z-index:15;font-size:clamp(42px,13vw,72px);font-weight:1000;font-style:italic;color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.55),0 0 34px var(--combo);opacity:0;pointer-events:none;white-space:nowrap;transition:all .24s cubic-bezier(.2,1.7,.4,1)}
+  #praise.show{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-7deg)}
+  .firework{position:absolute;z-index:14;font-size:38px;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+  /* ---------- V10: mapa completo desde a fase 1 ---------- */
+  #mapControls{position:sticky;top:8px;z-index:6;display:flex;gap:8px;justify-content:center;margin:0 0 18px}
+  #mapControls button{border:2px solid rgba(255,255,255,.4);background:rgba(10,12,28,.88);color:#fff;border-radius:99px;padding:9px 16px;font-family:inherit;font-weight:1000;font-size:14px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  #mapControls button:active{transform:scale(.95)}
+  @media (max-height:640px){.key{height:48px;font-size:17px}#fxWord{font-size:30px;height:34px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="scene">
+    <div id="sun"></div>
+    <div class="cloud" style="top:16%;width:150px;animation-duration:46s"></div>
+    <div class="cloud" style="top:26%;width:100px;animation-duration:34s;animation-delay:-14s"></div>
+    <div class="cloud" style="top:9%;width:190px;animation-duration:58s;animation-delay:-30s"></div>
+    <div id="city"></div>
+    <div id="worldFx"></div>
+    <div class="giantLetters">ABC</div>
+    <div id="harbor" aria-hidden="true"><svg viewBox="0 0 800 340" preserveAspectRatio="none">
+      <circle cx="640" cy="52" r="42" fill="#ffd98a" opacity=".9"/>
+      <g fill="#241f3d">
+        <rect x="0" y="150" width="70" height="110"/><rect x="78" y="118" width="54" height="142"/>
+        <rect x="140" y="164" width="84" height="96"/><rect x="560" y="132" width="62" height="128"/>
+        <rect x="630" y="168" width="92" height="92"/><rect x="730" y="112" width="70" height="148"/>
+      </g>
+      <g fill="#ffd23e" opacity=".85">
+        <rect x="18" y="176" width="10" height="12"/><rect x="42" y="202" width="10" height="12"/>
+        <rect x="94" y="146" width="10" height="12"/><rect x="580" y="160" width="10" height="12"/>
+        <rect x="752" y="142" width="10" height="12"/><rect x="664" y="192" width="10" height="12"/>
+      </g>
+      <g stroke="#17132a" stroke-width="10" fill="none"><path d="M250 260 V96 H410 M330 96 V150"/></g>
+      <rect x="306" y="150" width="48" height="30" fill="#e0653a"/>
+      <g><rect x="20" y="238" width="110" height="34" fill="#c2410c"/><rect x="136" y="238" width="110" height="34" fill="#0e7490"/>
+      <rect x="560" y="238" width="110" height="34" fill="#15803d"/><rect x="676" y="238" width="110" height="34" fill="#b45309"/></g>
+      <rect x="0" y="272" width="800" height="68" fill="#164e63" opacity=".92"/>
+      <g stroke="#7dd3fc" stroke-width="4" opacity=".65"><path d="M30 292h90M210 308h130M470 292h110M650 310h120"/></g>
+      <path d="M350 286 h150 l-24 24 H382Z" fill="#7c2d12"/><rect x="414" y="258" width="34" height="28" fill="#f8fafc"/>
+    </svg></div>
+    <svg id="monster" viewBox="0 0 300 300" aria-hidden="true">
+      <path d="M70 300 L86 190 Q60 150 78 108 L96 138 Q104 84 150 74 Q196 84 204 138 L222 108 Q240 150 214 190 L230 300 Z" fill="#2e2a4a"/>
+      <path d="M96 300 L108 205 Q150 188 192 205 L204 300 Z" fill="#453d6e"/>
+      <path d="M118 250 h64 M122 272 h56" stroke="#2e2a4a" stroke-width="7" stroke-linecap="round"/>
+      <g class="armL"><path d="M84 150 Q34 176 26 232 L52 240 Q62 202 96 188 Z" fill="#2e2a4a"/><path d="M26 232 l-8 26 18-8 2 20 14-16 12 12 0-26z" fill="#241f3d"/></g>
+      <g class="armR"><path d="M216 150 Q266 176 274 232 L248 240 Q238 202 204 188 Z" fill="#2e2a4a"/><path d="M274 232 l8 26-18-8-2 20-14-16-12 12 0-26z" fill="#241f3d"/></g>
+      <path d="M104 92 L92 44 L126 76 L150 30 L174 76 L208 44 L196 92 Q150 66 104 92Z" fill="#1d1933"/>
+      <ellipse cx="150" cy="118" rx="52" ry="46" fill="#38315c"/>
+      <path d="M104 104 Q150 84 196 104 L190 88 Q150 70 110 88Z" fill="#1d1933"/>
+      <g class="eye"><circle cx="128" cy="116" r="10" fill="#ffd23e"/><circle cx="128" cy="116" r="4.5" fill="#160f00"/></g>
+      <g class="eye"><circle cx="172" cy="116" r="10" fill="#ffd23e"/><circle cx="172" cy="116" r="4.5" fill="#160f00"/></g>
+      <path d="M112 142 Q150 166 188 142 L182 158 Q150 176 118 158Z" fill="#160f2b"/>
+      <path d="M124 148 l7 14 7-12 M146 154 l6 13 7-13 M166 150 l6 12 7-13" fill="#fff"/>
+      <circle cx="150" cy="196" r="13" fill="#37e0ff" opacity=".9"><animate attributeName="r" values="11;15;11" dur="1.6s" repeatCount="indefinite"/></circle>
+      <g id="bossGear" style="display:none">
+        <path d="M108 58 L118 18 L140 44 L150 10 L162 44 L184 18 L194 58 Q150 44 108 58Z" fill="#ffc800" stroke="#d9a400" stroke-width="4"/>
+        <circle cx="150" cy="40" r="7" fill="#ff3b6b"/>
+        <path d="M66 150 Q6 118 10 58 Q44 92 78 104Z" fill="#241f3d" opacity=".92"/>
+        <path d="M234 150 Q294 118 290 58 Q256 92 222 104Z" fill="#241f3d" opacity=".92"/>
+        <g class="eye"><circle cx="150" cy="96" r="8" fill="#ff3b6b"/><circle cx="150" cy="96" r="3.5" fill="#160f00"/></g>
+      </g>
+    </svg>
+    <div id="water"></div>
+
+    <div id="hud">
+      <div class="panel"><div class="lab" id="levelLab">FASE 01</div><div class="val" id="armorVal">100%</div><div id="armorBar"><div id="armorFill"></div></div></div>
+      <div class="panel" id="comboBox"><div class="lab">PONTOS</div><div class="val" id="scoreVal">00000</div><div class="lab">COMBO <span class="val" id="comboVal" style="font-size:15px">x1</span></div></div>
+    </div>
+    <div id="hpWrap"><div class="lab" id="monsterName">👹 MONSTRO</div><div id="hpBar"><div id="hpFill"></div></div></div>
+    <div id="coinHud">🪙 <span id="coinVal">0</span></div>
+    <div id="bigCombo">0<small>COMBO</small></div>
+    <div id="livesHud">❤️❤️❤️❤️❤️❤️</div>
+    <div id="praise">UALLL! 🎆</div>
+    <div id="topBtns">
+      <button class="iconBtn" id="muteBtn" aria-label="Som">🔊</button>
+      <button class="iconBtn" id="pauseBtn" aria-label="Pausar">⏸️</button>
+    </div>
+
+    <div id="powerBar"></div>
+    <div id="powerBanner"><div class="ic">💥</div><div class="nm">PODER!</div><div class="ds"></div></div>
+    <div id="monsterSpeech">RAWR! 😤</div>
+    <div id="comboBanner">x2</div>
+    <div id="phaseBanner"><div class="p1">FASE 1</div><div class="p2">PORTO</div></div>
+    <div id="wordZone">
+      <div id="fxWord">BOOM!</div>
+      <div id="lessonProgress">LIÇÃO 1 · PALAVRA 1/10</div>
+      <div id="wordCard"><div id="word"></div></div>
+      <div id="meaning">🇧🇷 Português</div>
+      <button id="speakBtn">🔊 Ouvir a palavra</button>
+      <div id="nextWord">PRÓXIMA: <b>—</b></div>
+      <div id="timerBar"><div id="timerFill"></div></div>
+      <div id="typeMeterWrap">
+        <div id="typeMeterLab"><span>⚡ MEDIDOR DE DIGITAÇÃO</span><b id="typeMeterVal">1X</b><span>2X · 3X · 6X · UAU! · FULL</span></div>
+        <div id="typeMeter"><div id="typeMeterFill"></div></div>
+      </div>
+    </div>
+    <div id="fx"></div>
+    <div id="flash"></div>
+    <div id="vignette"></div>
+
+    <div class="overlay" id="startOverlay">
+      <h1>DIGITAÇÃO<br>MALUCA</h1>
+      <p class="big">Digite as palavras e destrua o monstro! 👹💥</p>
+      <p>Cada letra certa é um <b>tiro</b>. Complete a palavra pra soltar a <b>explosão</b>. O combo muda de cor igual Guitar Hero: <b style="color:#37e0ff">x1</b> → <b style="color:#7dff6a">x2</b> → <b style="color:#ffe14d">x4</b> → <b style="color:#ff8a3d">x8</b> → <b style="color:#ff3df2">x16</b>. Errar ou demorar quebra o combo e danifica sua blindagem.</p>
+      <input class="nameInput" id="nameInput" maxlength="16" placeholder="Seu nome no ranking" autocomplete="off">
+      <button class="btn hidden" id="continueBtn">▶ CONTINUAR</button>
+      <button class="btn" id="startBtn">▶ JOGAR</button>
+      <div class="btnRow">
+        <button class="btn small" id="rankBtn">🏆 RANKING</button>
+        <button class="btn small" id="exportBtn">💾 BACKUP</button>
+        <button class="btn small" id="importBtn">📂 RESTAURAR</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      <p id="bestLine" style="font-size:14px;color:#ffc46b"></p>
+      <p style="font-size:12px;color:#8b93b8">Progresso, ranking e recorde são salvos automaticamente neste aparelho.</p>
+    </div>
+    <div class="overlay hidden" id="rankOverlay" style="position:fixed;z-index:40">
+      <h1 style="font-size:clamp(32px,9vw,46px)">🏆 RANKING</h1>
+      <div id="rankList"></div>
+      <div class="btnRow">
+        <button class="btn small" id="exportBtn2">💾 BAIXAR BACKUP</button>
+        <button class="btn" id="rankCloseBtn" style="padding:12px 30px;font-size:17px">VOLTAR</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="pauseOverlay">
+      <h1>PAUSADO</h1>
+      <button class="btn" id="resumeBtn">▶ CONTINUAR</button>
+      <button class="btn" id="restartBtn1" style="background:linear-gradient(180deg,#dfe4ff,#9aa6d8);box-shadow:0 7px 0 #5a6699">↻ REINICIAR</button>
+      <button class="btn small" id="pauseMapBtn">🗺️ MAPA DE LIÇÕES</button>
+    </div>
+    <div class="overlay hidden" id="overOverlay">
+      <h1 id="overTitle">FIM DE JOGO</h1>
+      <p class="big" id="overStats"></p>
+      <p id="overDetail"></p>
+      <p id="overBest"></p>
+      <button class="btn" id="restartBtn2">↻ JOGAR DE NOVO</button>
+      <button class="btn small" id="rankBtn2">🏆 VER RANKING</button>
+      <button class="btn small" id="overMapBtn">🗺️ VOLTAR AO MAPA</button>
+    </div>
+  </div>
+
+  <!-- MAPA DE LIÇÕES -->
+  <div class="screen" id="mapScreen">
+    <div id="topStats">
+      <div id="miniAvatar">🦉</div>
+      <div class="stat" style="color:#1cb0f6">💎 <span id="xpStat">0</span></div>
+      <div class="stat" style="color:#ffd23e">🪙 <span id="coinStat">0</span></div>
+      <div class="stat" style="color:#ff9600">🔥 <span id="streakStat">0</span></div>
+      <div class="stat" style="color:#a5ed6e">⚡ ∞</div>
+      <div class="stat" style="margin-left:auto;color:#dfe9ec">⏱️ <span id="timeStat">0min</span></div>
+    </div>
+    <div id="langRow">
+      <button class="langBtn" data-lang="pt">🇧🇷 Português</button>
+      <button class="langBtn" data-lang="en">🇺🇸 English</button>
+      <button class="langBtn" data-lang="es">🇪🇸 Español</button>
+    </div>
+    <div id="mapScroll">
+      <div id="sectionBanner">
+        <div class="s1" id="bannerS1">SEÇÃO 1, UNIDADE 1</div>
+        <div class="s2" id="bannerS2">Primeiros tiros</div>
+        <div class="s3" id="bannerS3">Complete as lições para avançar — sem limite por dia!</div>
+      </div>
+      <div style="text-align:center;margin-bottom:22px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <button class="btn green hidden" id="continueMapBtn">▶ CONTINUAR PARTIDA</button>
+        <button class="btn small" id="freeBtn">🎮 MODO LIVRE (sem fim)</button>
+      </div>
+      <div id="mapControls">
+        <button id="mapStartBtn">⏮️ Fase 1</button>
+        <button id="mapCurrentBtn">🎯 Minha fase</button>
+      </div>
+      <div id="path"></div>
+    </div>
+  </div>
+
+  <!-- PERFIL -->
+  <div class="screen hidden" id="profileScreen">
+    <div class="screenHead"><button class="backBtn" data-back>←</button><h2>Perfil</h2></div>
+    <div class="screenBody">
+      <div id="bigAvatar"><span id="bigAvatarEmoji">🦉</span><span id="avatarAccessory"></span></div>
+      <input class="nameInput" id="profileName" maxlength="16" placeholder="Seu nome" autocomplete="off">
+      <div class="card">
+        <h3 id="levelTitle">Nível 1</h3>
+        <div class="xpBar"><div class="xpFill" id="xpFill"></div></div>
+        <p id="xpText" style="margin-top:8px;color:#8fa6ad;font-weight:800;font-size:13px"></p>
+      </div>
+      <div class="gridStats">
+        <div class="card"><div class="num" style="color:#ff9600">🔥 <span id="profStreak">0</span></div><div class="cap">DIAS DE OFENSIVA</div></div>
+        <div class="card"><div class="num" style="color:#1cb0f6">💎 <span id="profXp">0</span></div><div class="cap">XP TOTAL</div></div>
+        <div class="card"><div class="num" id="profLessons">0</div><div class="cap">LIÇÕES FEITAS</div></div>
+        <div class="card"><div class="num" id="profTime">0min</div><div class="cap">TEMPO NO APP</div></div>
+      </div>
+      <div class="card">
+        <h3>📅 Sua semana</h3>
+        <div class="weekRow" id="weekRow"></div>
+      </div>
+      <div class="card">
+        <h3>🔁 Revisar minhas palavras</h3>
+        <p id="reviewInfo" style="color:#8fa6ad;font-weight:800;line-height:1.5;margin-bottom:12px"></p>
+        <div class="btnRow">
+          <button class="btn small" id="reviewBtn2">🔁 REVISAR AGORA</button>
+          <button class="btn small" id="vocabBtn2">📖 MEU VOCABULÁRIO</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>👕 Roupinhas do personagem</h3>
+        <div id="outfitRow" style="padding-bottom:20px"></div>
+        <p style="color:#8fa6ad;font-size:13px;font-weight:700;text-align:center">Suba de nível para desbloquear novas roupinhas.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- AJUSTES -->
+  <div class="screen hidden" id="settingsScreen">
+    <div class="screenHead"><button class="backBtn" data-back>←</button><h2>Ajustes</h2></div>
+    <div class="screenBody">
+      <div class="card">
+        <div class="settingRow">
+          <div><div class="t">Palavras com acento</div><div class="d">Desligado, só aparecem palavras sem acento — bem mais fácil. Ligado, entram Ç, Ã, Õ, Á, É e cia.</div></div>
+          <button class="switch" id="accentSwitch" aria-label="Palavras com acento"></button>
+        </div>
+        <div class="settingRow">
+          <div><div class="t">Som</div><div class="d">Tiros, explosões e comemorações.</div></div>
+          <button class="switch on" id="soundSwitch" aria-label="Som"></button>
+        </div>
+        <div class="settingRow">
+          <div><div class="t">Vibração</div><div class="d">Vibra a cada golpe e explosão (em aparelhos que permitem vibração na web).</div></div>
+          <button class="switch on" id="vibeSwitch" aria-label="Vibração"></button>
+        </div>
+        <div class="settingRow">
+          <div><div class="t">Dica da tecla</div><div class="d">Acende a próxima tecla certa no teclado.</div></div>
+          <button class="switch on" id="hintSwitch" aria-label="Dica da tecla"></button>
+        </div>
+        <div class="settingRow">
+          <div><div class="t">Reduzir efeitos</div><div class="d">Menos partículas e explosões, para aparelhos mais fracos.</div></div>
+          <button class="switch" id="fxSwitch" aria-label="Reduzir efeitos"></button>
+        </div>
+        <div class="settingRow">
+          <div><div class="t">Efeitos 3D</div><div class="d">A cena, o monstro, a palavra e o teclado inclinam e têm profundidade conforme você toca e move o dedo.</div></div>
+          <button class="switch on" id="fx3dSwitch" aria-label="Efeitos 3D"></button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🎚️ Dificuldade</h3>
+        <p style="color:#8fa6ad;font-size:13px;font-weight:700;line-height:1.45;margin-bottom:12px">No automático, o jogo observa seus acertos, erros e velocidade e ajusta o tempo e as palavras sozinho.</p>
+        <div class="segRow" id="diffRow">
+          <button class="segBtn" data-diff="auto">🤖 Automática</button>
+          <button class="segBtn" data-diff="easy">Fácil</button>
+          <button class="segBtn" data-diff="normal">Normal</button>
+          <button class="segBtn" data-diff="hard">Difícil</button>
+          <button class="segBtn" data-diff="extreme">Extremo</button>
+        </div>
+        <div style="text-align:center;margin-top:14px"><button class="btn small" id="replaySplashBtn">🎬 VER ABERTURA NOVAMENTE</button></div>
+      </div>
+      <div class="card">
+        <h3>💾 Backup</h3>
+        <p style="color:#8fa6ad;font-size:13px;font-weight:700;line-height:1.45;margin-bottom:12px">Seu progresso, ofensiva, ranking e roupinhas salvam automaticamente neste aparelho. Baixe o backup para guardar ou levar para outro celular.</p>
+        <div class="btnRow">
+          <button class="btn small" id="exportBtn3">💾 BAIXAR BACKUP</button>
+          <button class="btn small" id="importBtn2">📂 RESTAURAR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEU VOCABULÁRIO -->
+  <div class="screen hidden" id="vocabScreen">
+    <div class="screenHead"><button class="backBtn" data-back>←</button><h2>📖 Meu Vocabulário</h2></div>
+    <div class="screenBody">
+      <input class="nameInput" id="vocabSearch" placeholder="🔎 Pesquisar palavra…" autocomplete="off" style="width:min(430px,94vw)">
+      <div class="segRow" id="vocabLangFilter" style="width:min(430px,94vw)">
+        <button class="segBtn active" data-vf="all">Todas</button>
+        <button class="segBtn" data-vf="pt">🇧🇷 PT</button>
+        <button class="segBtn" data-vf="en">🇺🇸 EN</button>
+        <button class="segBtn" data-vf="es">🇪🇸 ES</button>
+        <button class="segBtn" data-vf="fav">⭐ Favoritas</button>
+        <button class="segBtn" data-vf="review">🔁 Revisar</button>
+        <button class="segBtn" data-vf="master">🏆 Dominadas</button>
+      </div>
+      <div class="btnRow">
+        <button class="btn small" id="reviewBtn">🔁 REVISAR MINHAS PALAVRAS</button>
+        <button class="btn small" id="favPlayBtn">⭐ JOGAR FAVORITAS</button>
+      </div>
+      <p id="vocabCount" style="color:#8fa6ad;font-weight:800"></p>
+      <div id="vocabList" style="width:min(430px,94vw);display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <!-- SALA DE CONQUISTAS -->
+  <div class="screen hidden" id="achScreen">
+    <div class="screenHead"><button class="backBtn" data-back>←</button><h2>🏅 Sala de Conquistas</h2></div>
+    <div class="screenBody">
+      <div class="card"><h3>🏆 Coleção de troféus</h3><div class="trophyRow" id="trophyRow"></div>
+      <p id="nextPrize" style="text-align:center;color:#ffb03a;font-weight:900;margin-top:10px"></p></div>
+      <div class="card"><h3>🎯 Metas de hoje</h3><div id="goalsList"></div></div>
+      <div class="card"><h3>📊 XP dos últimos 7 dias</h3><div class="barChart" id="xpChart"></div>
+      <p id="statsLine" style="color:#8fa6ad;font-weight:800;font-size:13px;margin-top:8px;line-height:1.5"></p></div>
+      <div class="card"><h3>🥇 Recordes pessoais</h3><div id="recordsList"></div>
+      <div style="text-align:center;margin-top:12px"><button class="btn small" id="challengeBtn">🔥 SUPERAR MEU RECORDE</button></div></div>
+      <h3 style="align-self:flex-start;width:min(430px,94vw)">🏅 Conquistas</h3>
+      <div class="achGrid" id="achGrid"></div>
+      <div class="card"><h3>🕘 Histórico de partidas</h3><div id="historyList"></div></div>
+    </div>
+  </div>
+
+  <!-- LIÇÃO COMPLETA -->
+  <div class="overlay hidden" id="lessonOverlay" style="position:fixed;z-index:40">
+    <div class="starsBig" id="lessonStars">⭐⭐⭐</div>
+    <h1 id="lessonTitle">LIÇÃO COMPLETA!</h1>
+    <p class="big" id="lessonStats"></p>
+    <p id="lessonDetail"></p>
+    <p id="lessonStreak" style="color:#ffb03a;font-weight:1000;font-size:18px"></p>
+    <div id="prizeBox" class="hidden" style="text-align:center">
+      <div id="chest">🎁</div>
+      <p id="prizeText" style="font-weight:1000;font-size:19px;color:#ffd23e;line-height:1.45"></p>
+    </div>
+    <button class="btn green" id="nextLessonBtn">▶ PRÓXIMA LIÇÃO</button>
+    <button class="btn small" id="lessonMapBtn">🗺️ VOLTAR AO MAPA</button>
+  </div>
+
+  <div id="bottomNav">
+    <button class="navBtn active" id="navMap" aria-label="Mapa">🏠</button>
+    <button class="navBtn" id="navProfile" aria-label="Perfil">👤</button>
+    <button class="navBtn" id="navVocab" aria-label="Vocabulário">📖</button>
+    <button class="navBtn" id="navAch" aria-label="Conquistas">🏅</button>
+    <button class="navBtn" id="navRank" aria-label="Ranking">🏆</button>
+    <button class="navBtn" id="navSettings" aria-label="Ajustes">⚙️</button>
+  </div>
+
+  <!-- ABERTURA -->
+  <div id="splash">
+    <div id="splashMonster">👹</div>
+    <div id="splashKeys"><span>D</span><span>I</span><span>G</span><span>I</span><span>T</span><span>A</span></div>
+    <div id="splashTitle"></div>
+    <div id="splashSub">Digite, aprenda e destrua o monstro! 💥</div>
+    <div id="splashLangs">🇧🇷 Português · 🇺🇸 English · 🇪🇸 Español</div>
+    <button id="skipSplash">Pular abertura ⏭️</button>
+  </div>
+  <div id="toast"></div>
+  <div id="bossIntro" class="hidden">
+    <div style="font-size:17px;font-weight:1000;letter-spacing:.35em;color:#ff8a3d">⚠️ CHEFÃO! ⚠️</div>
+    <div class="bEmoji">👹</div>
+    <div class="bName" id="bossName">REI DO PORTO</div>
+    <div class="bHp"><div id="bossHpFill" style="width:100%"></div></div>
+    <div style="color:#cfe3ea;font-weight:800">Prepare os dedos… toque para começar!</div>
+  </div>
+
+  <div id="kbWrap">
+    <div id="turret">🛸</div>
+    <div id="kb"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const scene=$("scene"),fx=$("fx"),monster=$("monster"),wordEl=$("word"),fxWord=$("fxWord");
+const BANKS={
+pt:[
+ [["SOL","estrela do dia"],["MAR","água salgada"],["LUZ","claridade"],["RIO","água que corre"],["CÉU","acima das nuvens"],["PAZ","calmaria"],["PÃO","comida da padaria"],["MÃO","parte do corpo"],["MÃE","quem cuida"],["PAI","quem protege"],["BOI","animal do campo"],["UVA","fruta roxa"],["OVO","vem da galinha"],["ASA","para voar"],["ECO","som que volta"],["LAR","nossa casa"],["MEL","doce da abelha"],["SAL","tempero"],["VOZ","som da fala"],["AÇAÍ","fruta roxa do norte"],["GOL","ponto no futebol"],["REI","usa coroa"],["LUA","brilha à noite"],["RUA","onde passam carros"],["FÉ","acreditar"],["CHÁ","bebida quente"],["PÉ","parte do corpo"],["DÓ","nota musical"],["AVÓ","mãe da mãe"],["VOVÔ","pai do pai"]],
+ [["CASA","onde moramos"],["BOLA","para jogar"],["FOGO","queima"],["ÁGUA","para beber"],["AÇÃO","fazer algo"],["MAÇÃ","fruta vermelha"],["LIMÃO","fruta azeda"],["AVIÃO","voa no céu"],["CORAÇÃO","bate no peito"],["NOITE","hora de dormir"],["CARRO","tem 4 rodas"],["LIVRO","para ler"],["PORTA","abre e fecha"],["PEIXE","vive na água"],["FLOR","cheirosa e bonita"],["NEVE","gelada e branca"],["OURO","metal amarelo"],["FERRO","metal forte"],["PEDRA","dura"],["NAVIO","anda no mar"],["GATO","faz miau"],["CACHORRO","melhor amigo"],["BANANA","fruta amarela"],["ESCOLA","onde aprendemos"],["AMIGO","companheiro"],["FAMÍLIA","quem amamos"],["MÚSICA","som bonito"],["CINEMA","filme na tela"],["PRAIA","areia e mar"],["VENTO","ar que sopra"]],
+ [["MONSTRO","criatura gigante"],["TECLADO","para digitar"],["FOGUETE","vai ao espaço"],["TROVÃO","barulho da chuva"],["MISSÃO","tarefa importante"],["CAPITÃO","chefe do navio"],["TUBARÃO","peixe perigoso"],["CASTELO","casa do rei"],["DRAGÃO","cospe fogo"],["GALÁXIA","milhões de estrelas"],["VULCÃO","montanha de lava"],["OCEANO","mar gigante"],["DESERTO","muita areia"],["FLORESTA","muitas árvores"],["MONTANHA","bem alta"],["TESOURO","ouro escondido"],["PIRATA","ladrão do mar"],["ROBÔ","máquina esperta"],["COMETA","estrela com cauda"],["PLANETA","mundo redondo"],["BICICLETA","duas rodas"],["TELEFONE","para ligar"],["COMPUTADOR","máquina de pensar"],["CHOCOLATE","doce gostoso"],["SORVETE","gelado e doce"],["PIPOCA","do cinema"],["FUTEBOL","esporte da bola"],["CAVALO","animal que galopa"],["ELEFANTE","animal gigante"],["BORBOLETA","inseto colorido"]],
+ [["AVENTURA","jornada emocionante"],["BATALHA","luta grande"],["EXPLOSÃO","BOOM!"],["RELÂMPAGO","luz no céu"],["GUERREIRO","lutador corajoso"],["LABIRINTO","caminho confuso"],["MISTÉRIO","segredo"],["FANTASMA","assombra"],["CAVALEIRO","guerreiro a cavalo"],["TEMPESTADE","chuva forte"],["UNIVERSO","tudo que existe"],["DINOSSAURO","animal antigo"],["ESQUELETO","ossos"],["VAMPIRO","bebe sangue"],["FEITICEIRO","faz magia"],["ARMADURA","proteção de metal"],["CAMPEÃO","vencedor"],["IRMÃO","filho dos mesmos pais"],["DIGITAÇÃO","escrever no teclado"],["BIBLIOTECA","cheia de livros"],["RESTAURANTE","lugar de comer"],["AEROPORTO","aviões pousam"],["HOSPITAL","cuida da saúde"],["UNIVERSIDADE","estudo avançado"],["CURIOSIDADE","querer saber"],["IMAGINAÇÃO","criar na mente"],["VELOCIDADE","rapidez"],["FELICIDADE","alegria grande"],["LIBERDADE","ser livre"],["AMIZADE","carinho entre amigos"]]
+],
+en:[
+ [["CAT","gato"],["DOG","cachorro"],["SUN","sol"],["MOON","lua"],["STAR","estrela"],["FISH","peixe"],["BIRD","pássaro"],["TREE","árvore"],["BOOK","livro"],["HOUSE","casa"],["WATER","água"],["FIRE","fogo"],["KING","rei"],["QUEEN","rainha"],["LOVE","amor"],["HAPPY","feliz"],["BLUE","azul"],["RED","vermelho"],["GREEN","verde"],["APPLE","maçã"],["MILK","leite"],["EGG","ovo"],["BALL","bola"],["CAR","carro"],["BOAT","barco"],["RAIN","chuva"],["SNOW","neve"],["WIND","vento"],["GOLD","ouro"],["BEAR","urso"]],
+ [["MONSTER","monstro"],["DRAGON","dragão"],["CASTLE","castelo"],["ROCKET","foguete"],["PLANET","planeta"],["OCEAN","oceano"],["FOREST","floresta"],["MOUNTAIN","montanha"],["TREASURE","tesouro"],["PIRATE","pirata"],["ROBOT","robô"],["COMET","cometa"],["THUNDER","trovão"],["CAPTAIN","capitão"],["SHARK","tubarão"],["ISLAND","ilha"],["BRIDGE","ponte"],["WINDOW","janela"],["GARDEN","jardim"],["SCHOOL","escola"],["FRIEND","amigo"],["FAMILY","família"],["MUSIC","música"],["MOVIE","filme"],["BEACH","praia"],["HORSE","cavalo"],["ELEPHANT","elefante"],["BUTTERFLY","borboleta"],["CHOCOLATE","chocolate"],["COMPUTER","computador"]],
+ [["ADVENTURE","aventura"],["BATTLE","batalha"],["EXPLOSION","explosão"],["LIGHTNING","relâmpago"],["WARRIOR","guerreiro"],["MYSTERY","mistério"],["GHOST","fantasma"],["KNIGHT","cavaleiro"],["STORM","tempestade"],["UNIVERSE","universo"],["DINOSAUR","dinossauro"],["SKELETON","esqueleto"],["VAMPIRE","vampiro"],["WIZARD","feiticeiro"],["ARMOR","armadura"],["CHAMPION","campeão"],["KEYBOARD","teclado"],["LIBRARY","biblioteca"],["RESTAURANT","restaurante"],["AIRPORT","aeroporto"],["HOSPITAL","hospital"],["CURIOSITY","curiosidade"],["IMAGINATION","imaginação"],["SPEED","velocidade"],["HAPPINESS","felicidade"],["FREEDOM","liberdade"],["FRIENDSHIP","amizade"],["GALAXY","galáxia"],["VOLCANO","vulcão"],["DESERT","deserto"]],
+ [["HELLO","olá"],["THANK YOU","obrigado"],["GOOD MORNING","bom dia"],["GOOD NIGHT","boa noite"],["PLEASE","por favor"],["SORRY","desculpa"],["YES","sim"],["NO","não"],["TODAY","hoje"],["TOMORROW","amanhã"],["YESTERDAY","ontem"],["BREAKFAST","café da manhã"],["LUNCH","almoço"],["DINNER","jantar"],["TRAVEL","viajar"],["JOURNEY","jornada"],["DREAM","sonho"],["BRAVE","corajoso"],["STRONG","forte"],["FAST","rápido"],["BEAUTIFUL","bonito"],["AMAZING","incrível"],["WONDERFUL","maravilhoso"],["TOGETHER","juntos"],["FOREVER","para sempre"],["VICTORY","vitória"],["POWER","poder"],["MAGIC","magia"],["LEGEND","lenda"],["HERO","herói"]]
+],
+es:[
+ [["GATO","gato"],["PERRO","cachorro"],["SOL","sol"],["LUNA","lua"],["MAR","mar"],["AGUA","água"],["FUEGO","fogo"],["CASA","casa"],["LIBRO","livro"],["FLOR","flor"],["PEZ","peixe"],["PÁJARO","pássaro"],["ÁRBOL","árvore"],["REY","rei"],["AMOR","amor"],["FELIZ","feliz"],["AZUL","azul"],["ROJO","vermelho"],["VERDE","verde"],["MANZANA","maçã"],["LECHE","leite"],["HUEVO","ovo"],["COCHE","carro"],["BARCO","barco"],["LLUVIA","chuva"],["NIEVE","neve"],["VIENTO","vento"],["ORO","ouro"],["NIÑO","menino"],["NIÑA","menina"]],
+ [["MONSTRUO","monstro"],["DRAGÓN","dragão"],["CASTILLO","castelo"],["COHETE","foguete"],["PLANETA","planeta"],["OCÉANO","oceano"],["BOSQUE","floresta"],["MONTAÑA","montanha"],["TESORO","tesouro"],["PIRATA","pirata"],["ROBOT","robô"],["COMETA","cometa"],["TRUENO","trovão"],["CAPITÁN","capitão"],["TIBURÓN","tubarão"],["ISLA","ilha"],["PUENTE","ponte"],["VENTANA","janela"],["JARDÍN","jardim"],["ESCUELA","escola"],["AMIGO","amigo"],["FAMILIA","família"],["MÚSICA","música"],["PLAYA","praia"],["CABALLO","cavalo"],["ELEFANTE","elefante"],["MARIPOSA","borboleta"],["CHOCOLATE","chocolate"],["CORAZÓN","coração"],["MAÑANA","amanhã"]],
+ [["AVENTURA","aventura"],["BATALLA","batalha"],["EXPLOSIÓN","explosão"],["RELÁMPAGO","relâmpago"],["GUERRERO","guerreiro"],["MISTERIO","mistério"],["FANTASMA","fantasma"],["CABALLERO","cavaleiro"],["TORMENTA","tempestade"],["UNIVERSO","universo"],["DINOSAURIO","dinossauro"],["ESQUELETO","esqueleto"],["VAMPIRO","vampiro"],["HECHICERO","feiticeiro"],["ARMADURA","armadura"],["CAMPEÓN","campeão"],["TECLADO","teclado"],["BIBLIOTECA","biblioteca"],["RESTAURANTE","restaurante"],["AEROPUERTO","aeroporto"],["HOSPITAL","hospital"],["CURIOSIDAD","curiosidade"],["IMAGINACIÓN","imaginação"],["VELOCIDAD","velocidade"],["FELICIDAD","felicidade"],["LIBERTAD","liberdade"],["AMISTAD","amizade"],["GALAXIA","galáxia"],["VOLCÁN","vulcão"],["DESIERTO","deserto"]],
+ [["HOLA","olá"],["GRACIAS","obrigado"],["BUENOS DÍAS","bom dia"],["BUENAS NOCHES","boa noite"],["POR FAVOR","por favor"],["PERDÓN","desculpa"],["SÍ","sim"],["HOY","hoje"],["AYER","ontem"],["DESAYUNO","café da manhã"],["ALMUERZO","almoço"],["CENA","jantar"],["VIAJE","viagem"],["SUEÑO","sonho"],["VALIENTE","corajoso"],["FUERTE","forte"],["RÁPIDO","rápido"],["HERMOSO","bonito"],["INCREÍBLE","incrível"],["MARAVILLOSO","maravilhoso"],["JUNTOS","juntos"],["SIEMPRE","sempre"],["VICTORIA","vitória"],["PODER","poder"],["MAGIA","magia"],["LEYENDA","lenda"],["HÉROE","herói"],["TELÉFONO","telefone"],["ORDENADOR","computador"],["CUMPLEAÑOS","aniversário"]]
+]
+};
+/* Banco expandido pesquisado em listas de vocabulário/dicionário digital:
+   frutas, cidades, estados, ruas, carros, roupas, animais, comidas e muito mais */
+const EXTRA_PT=[
+["🍎 Fruta","ABACATE ABACAXI ACEROLA AMEIXA AMORA BACURI BANANA CAJÁ CAJU CAQUI CARAMBOLA CEREJA COCO CUPUAÇU DAMASCO FIGO FRAMBOESA GOIABA GRAVIOLA JABUTICABA JACA JAMBO KIWI LARANJA LICHIA LIMÃO MAÇÃ MAMÃO MANGA MARACUJÁ MELANCIA MELÃO MEXERICA MIRTILO MORANGO NECTARINA PERA PÊSSEGO PITANGA PITAYA ROMÃ TAMARINDO TANGERINA UVA AÇAÍ BURITI CAMBUCI GUARANÁ JENIPAPO MURICI PEQUI PINHA SAPOTI SERIGUELA UMBU"],
+["🥕 Verdura e legume","ABÓBORA ABOBRINHA ACELGA AGRIÃO ALFACE ALHO ALMEIRÃO BATATA BERINJELA BETERRABA BRÓCOLIS CEBOLA CENOURA CHUCHU COENTRO COUVE ESPINAFRE GENGIBRE INHAME JILÓ MANDIOCA MAXIXE MILHO NABO PEPINO PIMENTA PIMENTÃO QUIABO RABANETE REPOLHO RÚCULA SALSA TOMATE VAGEM AIPIM CARÁ ERVILHA LENTILHA FEIJÃO SOJA"],
+["🍽️ Comida","ARROZ MACARRÃO LASANHA PIZZA HAMBÚRGUER SANDUÍCHE PASTEL COXINHA ESFIHA EMPADA PÃO BOLO BISCOITO BOLACHA CHOCOLATE SORVETE PUDIM BRIGADEIRO BEIJINHO PAÇOCA PAMONHA CANJICA CUSCUZ TAPIOCA FAROFA VINAGRETE CHURRASCO FEIJOADA MOQUECA ESTROGONOFE PANQUECA OMELETE SALADA SOPA CALDO CANJA PIRÃO VATAPÁ ACARAJÉ BAIÃO GALINHADA RISOTO NHOQUE RAVIOLI SUSHI TEMAKI YAKISOBA PIPOCA AMENDOIM CASTANHA QUEIJO PRESUNTO MORTADELA SALAME BACON LINGUIÇA SALSICHA FRANGO CARNE PEIXE CAMARÃO OVO LEITE IOGURTE MANTEIGA REQUEIJÃO CAFÉ SUCO VITAMINA REFRIGERANTE LIMONADA"],
+["🐾 Animal","ABELHA ARANHA BALEIA BORBOLETA BÚFALO BURRO CABRA CACHORRO CAMELO CANGURU CAPIVARA CARANGUEJO CAVALO COBRA COELHO CORUJA CROCODILO ELEFANTE ESQUILO FORMIGA GALINHA GAMBÁ GATO GIRAFA GOLFINHO GORILA HIPOPÓTAMO JACARÉ JAGUATIRICA JAVALI LAGARTO LEÃO LEOPARDO LOBO MACACO MOSCA MOSQUITO ONÇA OVELHA PANDA PAPAGAIO PATO PEIXE PERIQUITO PINGUIM POLVO PORCO RAPOSA RATO RINOCERONTE SAPO TARTARUGA TATU TIGRE TOURO TUBARÃO TUCANO URSO VACA VEADO ZEBRA ÁGUIA ARARA CANÁRIO CODORNA EMA FLAMINGO FALCÃO GARÇA GAVIÃO GRALHA MARITACA PAVÃO PELICANO POMBA SABIÁ URUBU"],
+["🏙️ Cidade brasileira","ARACAJU ARAÇATUBA BELÉM BELO HORIZONTE BOA VISTA BRASÍLIA CAMPINAS CAMPO GRANDE CUIABÁ CURITIBA FLORIANÓPOLIS FORTALEZA GOIÂNIA GUARULHOS JOÃO PESSOA MACAPÁ MACEIÓ MANAUS NATAL OLINDA PALMAS PORTO ALEGRE PORTO VELHO RECIFE RIBEIRÃO PRETO RIO BRANCO SALVADOR SANTOS SÃO LUÍS SÃO PAULO SOROCABA TERESINA UBERLÂNDIA VALPARAÍSO VITÓRIA ANÁPOLIS BAURU BLUMENAU CARUARU CASCAVEL CHAPECÓ CAXIAS DO SUL DIVINÓPOLIS FEIRA DE SANTANA FRANCA GOVERNADOR VALADARES IMPERATRIZ ITAJAÍ JABOATÃO JUNDIAÍ LONDRINA MARINGÁ MONTES CLAROS NITERÓI NOVO HAMBURGO PELOTAS PETROLINA PIRACICABA PONTA GROSSA PRAIA GRANDE PRESIDENTE PRUDENTE SANTA MARIA SANTO ANDRÉ SÃO BERNARDO SÃO JOSÉ DO RIO PRETO SÃO JOSÉ DOS CAMPOS SETE LAGOAS SOBRAL TAUBATÉ UBERABA VARGINHA VOLTA REDONDA"],
+["🗺️ Estado brasileiro","ACRE ALAGOAS AMAPÁ AMAZONAS BAHIA CEARÁ DISTRITO FEDERAL ESPÍRITO SANTO GOIÁS MARANHÃO MATO GROSSO MATO GROSSO DO SUL MINAS GERAIS PARÁ PARAÍBA PARANÁ PERNAMBUCO PIAUÍ RIO DE JANEIRO RIO GRANDE DO NORTE RIO GRANDE DO SUL RONDÔNIA RORAIMA SANTA CATARINA SÃO PAULO SERGIPE TOCANTINS"],
+["🛣️ Rua e lugar","RUA AVENIDA ALAMEDA TRAVESSA BECO LARGO PRAÇA PARQUE JARDIM BAIRRO CENTRO PONTE VIADUTO TÚNEL RODOVIA ESTRADA CALÇADA ESQUINA SEMÁFORO POSTE PLACA MERCADO PADARIA FARMÁCIA HOSPITAL ESCOLA FACULDADE BIBLIOTECA MUSEU TEATRO CINEMA SHOPPING RESTAURANTE LANCHONETE AÇOUGUE FEIRA BANCO CORREIO DELEGACIA IGREJA CEMITÉRIO ESTÁDIO GINÁSIO PISCINA CLUBE HOTEL POUSADA AEROPORTO RODOVIÁRIA ESTAÇÃO PORTO MARINA FAROL CASTELO PALÁCIO FAZENDA SÍTIO CHÁCARA ALDEIA VILA CIDADE METRÓPOLE CAPITAL INTERIOR LITORAL SERRA VALE"],
+["🚗 Carro e transporte","CARRO MOTO BICICLETA ÔNIBUS CAMINHÃO CARRETA TRATOR AVIÃO HELICÓPTERO NAVIO BARCO LANCHA JET SKI TREM METRÔ BONDE AMBULÂNCIA VIATURA FUSCA KOMBI GOL PALIO UNO CORSA CELTA ONIX HB20 SANDERO KWID MOBI ARGO CRONOS VOYAGE FOX POLO VIRTUS JETTA COROLLA CIVIC HILUX RANGER AMAROK S10 TORO COMPASS RENEGADE TRACKER CRETA TUCSON SPORTAGE VERSA MARCH SENTRA KICKS FIESTA KA ECOSPORT FOCUS CRUZE PRISMA COBALT SPIN MONTANA STRADA SAVEIRO DUSTER OROCH LOGAN SYMBOL FLUENCE CAPTUR SANDERO STEPWAY"],
+["🔧 Peça de carro","MOTOR RODA PNEU FREIO VOLANTE BANCO CINTO FAROL LANTERNA RETROVISOR CAPÔ ESCAPAMENTO RADIADOR BATERIA ALTERNADOR EMBREAGEM CÂMBIO SUSPENSÃO AMORTECEDOR MOLAS DISCO PASTILHA VELA BOBINA INJEÇÃO CARBURADOR FILTRO ÓLEO COMBUSTÍVEL TANQUE BOMBA CORREIA PISTÃO VÁLVULA CABEÇOTE VIRABREQUIM DIFERENCIAL EIXO CARDÃ HOMOCINÉTICA TERMINAL BIELETA BUCHA COXIM SENSOR CHICOTE FUSÍVEL RELÉ BUZINA LIMPADOR PALHETA"],
+["👕 Roupa e acessório","CAMISETA CAMISA BLUSA REGATA MOLETON JAQUETA CASACO SOBRETUDO VESTIDO SAIA CALÇA BERMUDA SHORTS LEGGING JEANS PIJAMA CUECA CALCINHA SUTIÃ MEIA TÊNIS SAPATO SANDÁLIA CHINELO BOTA SAPATILHA BONÉ CHAPÉU GORRO CACHECOL LUVA CINTO GRAVATA LENÇO BOLSA MOCHILA CARTEIRA RELÓGIO ÓCULOS BRINCO COLAR PULSEIRA ANEL TORNOZELEIRA PIERCING TIARA PRESILHA ELÁSTICO CADARÇO SOLA SALTO BICO CANO MANGA GOLA BOLSO BOTÃO ZÍPER VELCRO TECIDO ALGODÃO LINHO SEDA LÃ COURO JEANS MALHA"],
+["🏠 Casa e objeto","CASA APARTAMENTO QUARTO SALA COZINHA BANHEIRO VARANDA GARAGEM QUINTAL JARDIM PORTA JANELA PAREDE TETO CHÃO ESCADA TELHADO CAMA COLCHÃO TRAVESSEIRO LENÇOL COBERTOR ARMÁRIO CÔMODA MESA CADEIRA SOFÁ POLTRONA ESTANTE PRATELEIRA ESPELHO TAPETE CORTINA LÂMPADA ABAJUR VENTILADOR GELADEIRA FOGÃO FORNO LIQUIDIFICADOR BATEDEIRA TORRADEIRA CAFETEIRA PANELA FRIGIDEIRA TALHER PRATO COPO XÍCARA JARRA GARRAFA PIA CHUVEIRO VASO BANHEIRA TOALHA SABONETE SHAMPOO ESCOVA PENTE TESOURA AGULHA LINHA BOTÃO CHAVE CADEADO FERRAMENTA MARTELO ALICATE CHAVE DE FENDA PARAFUSO PREGO FURADEIRA SERRA ESCADA BALDE VASSOURA RODO PÁ LIXEIRA"],
+["👩‍⚕️ Profissão","MÉDICO ENFERMEIRO DENTISTA FARMACÊUTICO PSICÓLOGO PROFESSOR DIRETOR ALUNO ADVOGADO JUIZ POLICIAL BOMBEIRO MOTORISTA COBRADOR MECÂNICO ELETRICISTA ENCANADOR PEDREIRO PINTOR CARPINTEIRO MARCENEIRO SOLDADOR TORNEIRO FERREIRO PADEIRO CONFEITEIRO COZINHEIRO GARÇOM BARBEIRO CABELEIREIRO MANICURE ESTETICISTA VENDEDOR CAIXA GERENTE SECRETÁRIA RECEPCIONISTA PORTEIRO ZELADOR FAXINEIRO JARDINEIRO AGRICULTOR PESCADOR VAQUEIRO TROPEIRO ARTISTA CANTOR ATOR ATRIZ MÚSICO PINTOR ESCULTOR ESCRITOR JORNALISTA FOTÓGRAFO DESIGNER PROGRAMADOR ENGENHEIRO ARQUITETO CONTADOR ECONOMISTA ADMINISTRADOR EMPRESÁRIO ATLETA TREINADOR ÁRBITRO PILOTO MARINHEIRO SOLDADO CAPITÃO"],
+["🌳 Natureza","ÁRVORE FLOR FOLHA RAIZ TRONCO GALHO SEMENTE FRUTO PLANTA GRAMA CAPIM MATO FLORESTA MATA CERRADO CAATINGA PANTANAL AMAZÔNIA RIO LAGO LAGOA CACHOEIRA NASCENTE FOZ MARGEM PRAIA ILHA PENÍNSULA CABO BAÍA GOLFO OCEANO MAR ONDA MARÉ CORRENTEZA PEDRA ROCHA MONTANHA SERRA COLINA VALE PLANALTO PLANÍCIE DESERTO DUNA CAVERNA GRUTA VULCÃO TERREMOTO CHUVA TEMPESTADE TROVÃO RELÂMPAGO NUVEM NEVOEIRO GEADA GRANIZO VENTO BRISA FURACÃO TORNADO SOL LUA ESTRELA PLANETA COMETA METEORO GALÁXIA UNIVERSO"],
+["🧍 Corpo e saúde","CABEÇA CABELO ROSTO TESTA SOBRANCELHA OLHO NARIZ BOCA LÁBIO DENTE LÍNGUA QUEIXO BOCHECHA ORELHA PESCOÇO OMBRO BRAÇO COTOVELO PULSO MÃO DEDO UNHA PEITO COSTAS BARRIGA CINTURA QUADRIL PERNA JOELHO TORNOZELO PÉ CALCANHAR CORAÇÃO PULMÃO FÍGADO RIM ESTÔMAGO INTESTINO CÉREBRO OSSO MÚSCULO PELE SANGUE VEIA ARTÉRIA NERVO FEBRE DOR TOSSE ESPIRRO GRIPE RESFRIADO ALERGIA INFECÇÃO INFLAMAÇÃO FERIDA CURATIVO REMÉDIO VACINA EXAME CONSULTA CIRURGIA RECEITA VITAMINA PROTEÍNA ENERGIA SONO DESCANSO EXERCÍCIO"],
+["🎒 Escola e tecnologia","ESCOLA SALA AULA LOUSA QUADRO GIZ CANETA LÁPIS BORRACHA APONTADOR RÉGUA CADERNO LIVRO APOSTILA MOCHILA ESTOJO TESOURA COLA PAPEL CARTOLINA TINTA PINCEL DESENHO REDAÇÃO LEITURA ESCRITA MATEMÁTICA HISTÓRIA GEOGRAFIA CIÊNCIAS INGLÊS ESPANHOL PORTUGUÊS FÍSICA QUÍMICA BIOLOGIA COMPUTADOR NOTEBOOK CELULAR TABLET TECLADO MOUSE MONITOR TELA IMPRESSORA INTERNET SITE APLICATIVO PROGRAMA JOGO VÍDEO FOTO CÂMERA FONE CAIXA DE SOM CARREGADOR CABO BATERIA SENHA USUÁRIO MENSAGEM EMAIL REDE WIFI BLUETOOTH PROCESSADOR MEMÓRIA ARMAZENAMENTO"],
+["⚽ Esporte e lazer","FUTEBOL FUTSAL BASQUETE VÔLEI TÊNIS NATAÇÃO CORRIDA CICLISMO BOXE JUDÔ KARATÊ CAPOEIRA SKATE SURFE PESCARIA CAMPING TRILHA ESCALADA MERGULHO REMO CANOAGEM ATLETISMO GINÁSTICA MUSCULAÇÃO YOGA PILATES DANÇA MÚSICA VIOLÃO GUITARRA BATERIA PIANO TECLADO FLAUTA TROMPETE SAXOFONE VIOLINO PANDEIRO BERIMBAU CINEMA TEATRO CIRCO PARQUE PRAIA PISCINA PIQUENIQUE CHURRASCO FESTA ANIVERSÁRIO CASAMENTO FORMATURA VIAGEM PASSEIO AVENTURA BRINCADEIRA JOGO XADREZ DOMINÓ BARALHO VIDEO GAME"],
+["💛 Sentimento e qualidade","ALEGRIA TRISTEZA MEDO CORAGEM AMOR CARINHO SAUDADE ESPERANÇA CONFIANÇA RESPEITO GRATIDÃO PACIÊNCIA CALMA ANSIEDADE RAIVA VERGONHA ORGULHO SURPRESA CURIOSIDADE VONTADE SONHO DESEJO MEMÓRIA LEMBRANÇA HISTÓRIA VERDADE MENTIRA SEGREDO PROMESSA ACORDO AJUDA CUIDADO ATENÇÃO CAPRICHO ESFORÇO VITÓRIA DERROTA SUCESSO FRACASSO SORTE AZAR CHANCE RISCO PERIGO SEGURANÇA LIBERDADE JUSTIÇA DIREITO DEVER RESPONSABILIDADE AMIZADE FAMÍLIA COMUNIDADE SOCIEDADE CULTURA TRADIÇÃO COSTUME FESTA CELEBRAÇÃO"],
+["🏃 Ação","CORRER ANDAR PULAR DANÇAR CANTAR TOCAR JOGAR BRINCAR ESTUDAR LER ESCREVER DESENHAR PINTAR COZINHAR COMER BEBER DORMIR ACORDAR SONHAR PENSAR LEMBRAR ESQUECER APRENDER ENSINAR AJUDAR CUIDAR TRABALHAR DESCANSAR VIAJAR CHEGAR SAIR ENTRAR VOLTAR FICAR PASSAR SUBIR DESCER ABRIR FECHAR LIGAR DESLIGAR ACENDER APAGAR COMPRAR VENDER PAGAR RECEBER ENTREGAR GUARDAR PROCURAR ACHAR PERDER GANHAR VENCER COMPETIR TREINAR PRATICAR MELHORAR CRESCER MUDAR CRIAR INVENTAR CONSTRUIR CONSERTAR LIMPAR ORGANIZAR ARRUMAR PREPARAR COMEÇAR TERMINAR CONTINUAR PARAR ESPERAR OLHAR OUVIR FALAR PERGUNTAR RESPONDER EXPLICAR CONTAR MOSTRAR ESCONDER"]
+];
+(function mergeExtraWords(){
+  const existing=new Set(BANKS.pt.flat().map(([w])=>w));
+  for(const [cat,list] of EXTRA_PT){
+    for(const w of list.split(" ")){
+      if(!w||existing.has(w))continue;
+      existing.add(w);
+      const len=w.replace(/-/g,"").length;
+      const tier=len<=4?0:len<=6?1:len<=8?2:3;
+      BANKS.pt[tier].push([w,cat]);
+    }
+  }
+})();
+
+/* Banco expandido de inglês: cerca de 1.200 palavras com tradução */
+const EXTRA_EN=[
+"APPLE:maçã|BANANA:banana|ORANGE:laranja|GRAPE:uva|STRAWBERRY:morango|PINEAPPLE:abacaxi|WATERMELON:melancia|MANGO:manga|PEACH:pêssego|PEAR:pera|LEMON:limão|LIME:limão verde|CHERRY:cereja|PLUM:ameixa|MELON:melão|PAPAYA:mamão|COCONUT:coco|AVOCADO:abacate|KIWI:kiwi|FIG:figo|GUAVA:goiaba|PASSION FRUIT:maracujá|RASPBERRY:framboesa|BLUEBERRY:mirtilo|BLACKBERRY:amora|APRICOT:damasco|TANGERINE:tangerina|POMEGRANATE:romã|DATE:tâmara|OLIVE:azeitona",
+"POTATO:batata|TOMATO:tomate|ONION:cebola|GARLIC:alho|CARROT:cenoura|LETTUCE:alface|CABBAGE:repolho|CUCUMBER:pepino|PEPPER:pimenta|CORN:milho|BEANS:feijão|PEAS:ervilha|BROCCOLI:brócolis|SPINACH:espinafre|PUMPKIN:abóbora|SQUASH:abobrinha|EGGPLANT:berinjela|BEET:beterraba|RADISH:rabanete|CELERY:aipo|MUSHROOM:cogumelo|GINGER:gengibre|PARSLEY:salsa|CILANTRO:coentro|BASIL:manjericão|MINT:hortelã|ROSEMARY:alecrim|THYME:tomilho|OREGANO:orégano|CINNAMON:canela",
+"BREAD:pão|CAKE:bolo|COOKIE:biscoito|CHEESE:queijo|BUTTER:manteiga|MILK:leite|EGG:ovo|RICE:arroz|PASTA:macarrão|PIZZA:pizza|BURGER:hambúrguer|SANDWICH:sanduíche|SALAD:salada|SOUP:sopa|CHICKEN:frango|BEEF:carne bovina|PORK:carne de porco|FISH:peixe|SHRIMP:camarão|BACON:bacon|HAM:presunto|SAUSAGE:linguiça|HONEY:mel|SUGAR:açúcar|SALT:sal|FLOUR:farinha|COFFEE:café|TEA:chá|JUICE:suco|WATER:água|CHOCOLATE:chocolate|ICE CREAM:sorvete|CANDY:doce|POPCORN:pipoca|PEANUT:amendoim|ALMOND:amêndoa|WALNUT:nozes|BREAKFAST:café da manhã|LUNCH:almoço|DINNER:jantar|SNACK:lanche|DESSERT:sobremesa|MEAL:refeição|RECIPE:receita|FLAVOR:sabor|SPICE:tempero|SAUCE:molho|OIL:óleo|VINEGAR:vinagre|YOGURT:iogurte|CREAM:creme|CEREAL:cereal|OATMEAL:aveia|PANCAKE:panqueca|WAFFLE:waffle|TOAST:torrada|JAM:geleia|SOUP BOWL:tigela de sopa|PLATE:prato|CUP:xícara|GLASS:copo|FORK:garfo|KNIFE:faca|SPOON:colher",
+"DOG:cachorro|CAT:gato|HORSE:cavalo|COW:vaca|PIG:porco|SHEEP:ovelha|GOAT:cabra|CHICKEN:galinha|DUCK:pato|BIRD:pássaro|FISH:peixe|SHARK:tubarão|WHALE:baleia|DOLPHIN:golfim|OCTOPUS:polvo|TURTLE:tartaruga|SNAKE:cobra|FROG:sapo|BUTTERFLY:borboleta|BEE:abelha|ANT:formiga|SPIDER:aranha|MOSQUITO:mosquito|FLY:mosca|LION:leão|TIGER:tigre|ELEPHANT:elefante|GIRAFFE:girafa|MONKEY:macaco|BEAR:urso|WOLF:lobo|FOX:raposa|DEER:veado|RABBIT:coelho|MOUSE:camundongo|RAT:rato|BAT:morcego|OWL:coruja|EAGLE:águia|PENGUIN:pinguim|KANGAROO:canguru|PANDA:panda|ZEBRA:zebra|HIPPO:hipopótamo|CROCODILE:crocodilo|ALLIGATOR:jacaré|FARM:fazenda|ZOO:zoológico|PET:animal de estimação|WILD:selvagem|TAIL:rabo|WING:asa|PAW:pata|FEATHER:pena|FUR:pelo|HORN:chifre|TRUNK:tromba|SHELL:casca|NEST:ninho|EGG:ovo|HONEY:mel|WEB:teia|BARK:latido|MEOW:miado|ROAR:rugido",
+"RED:vermelho|BLUE:azul|GREEN:verde|YELLOW:amarelo|ORANGE:laranja|PURPLE:roxo|PINK:rosa|BROWN:marrom|BLACK:preto|WHITE:branco|GRAY:cinza|GOLD:dourado|SILVER:prateado|BEIGE:bege|TURQUOISE:turquesa|VIOLET:violeta|INDIGO:índigo|MAGENTA:magenta|CYAN:ciano|LIME:verde limão|OLIVE:verde oliva|MAROON:bordô|NAVY:azul marinho|TEAL:verde azulado|CORAL:coral|IVORY:marfim|PEACH:pêssego|MINT:menta|LAVENDER:lavanda|BRIGHT:brilhante|DARK:escuro|LIGHT:claro|COLORFUL:colorido|RAINBOW:arco íris|SHINE:brilho|SHADOW:sombra|COLOR:cor|PAINT:tinta|DRAWING:desenho|ARTIST:artista|PICTURE:quadro|PHOTO:foto|CAMERA:câmera|IMAGE:imagem|DESIGN:desenho|PATTERN:padrão|STYLE:estilo|BEAUTY:beleza|SHAPE:forma|CIRCLE:círculo|SQUARE:quadrado|TRIANGLE:triângulo|RECTANGLE:retângulo|LINE:linha|POINT:ponto|CURVE:curva|ANGLE:ângulo|SIZE:tamanho|HEIGHT:altura|WIDTH:largura|LENGTH:comprimento|WEIGHT:peso|SPEED:velocidade|DISTANCE:distância|DIRECTION:direção",
+"FAMILY:família|MOTHER:mãe|FATHER:pai|MOM:mãe|DAD:pai|SON:filho|DAUGHTER:filha|BROTHER:irmão|SISTER:irmã|BABY:bebê|CHILD:criança|KID:criança|BOY:menino|GIRL:menina|MAN:homem|WOMAN:mulher|FRIEND:amigo|PEOPLE:pessoas|PERSON:pessoa|GRANDMOTHER:avó|GRANDFATHER:avô|GRANDMA:vovó|GRANDPA:vovô|UNCLE:tio|AUNT:tia|COUSIN:primo|NEPHEW:sobrinho|NIECE:sobrinha|HUSBAND:marido|WIFE:esposa|BOYFRIEND:namorado|GIRLFRIEND:namorada|NEIGHBOR:vizinho|TEACHER:professor|STUDENT:aluno|DOCTOR:médico|NURSE:enfermeiro|DRIVER:motorista|FARMER:agricultor|COOK:cozinheiro|SINGER:cantor|ACTOR:ator|WRITER:escritor|PLAYER:jogador|WORKER:trabalhador|BOSS:chefe|TEAM:equipe|GROUP:grupo|CROWD:multidão|KING:rei|QUEEN:rainha|PRINCE:príncipe|PRINCESS:princesa|HERO:herói|VILLAIN:vilão|WIZARD:mago|WITCH:bruxa|GHOST:fantasma|MONSTER:monstro|DRAGON:dragão|ROBOT:robô|ALIEN:alienígena|PIRATE:pirata|KNIGHT:cavaleiro|WARRIOR:guerreiro",
+"HEAD:cabeça|HAIR:cabelo|FACE:rosto|EYE:olho|NOSE:nariz|MOUTH:boca|TOOTH:dente|TONGUE:língua|EAR:orelha|NECK:pescoço|SHOULDER:ombro|ARM:braço|ELBOW:cotovelo|HAND:mão|FINGER:dedo|NAIL:unha|CHEST:peito|BACK:costas|BELLY:barriga|LEG:perna|KNEE:joelho|FOOT:pé|TOE:dedo do pé|HEART:coração|BRAIN:cérebro|BONE:osso|MUSCLE:músculo|SKIN:pele|BLOOD:sangue|HEALTH:saúde|PAIN:dor|FEVER:febre|COUGH:tosse|COLD:resfriado|FLU:gripe|MEDICINE:remédio|VITAMIN:vitamina|EXERCISE:exercício|SLEEP:sono|DREAM:sonho|ENERGY:energia|STRENGTH:força|BODY:corpo|SMILE:sorriso|LAUGH:risada|CRY:choro|VOICE:voz|BREATH:respiração|TOUCH:toque|TASTE:gosto|SMELL:cheiro|SOUND:som|SIGHT:visão",
+"HOUSE:casa|HOME:lar|ROOM:quarto|BEDROOM:quarto de dormir|BATHROOM:banheiro|KITCHEN:cozinha|LIVING ROOM:sala|DOOR:porta|WINDOW:janela|WALL:parede|FLOOR:chão|ROOF:telhado|STAIRS:escada|GARDEN:jardim|GARAGE:garagem|BED:cama|TABLE:mesa|CHAIR:cadeira|SOFA:sofá|DESK:escrivaninha|LAMP:lâmpada|MIRROR:espelho|CLOCK:relógio|KEY:chave|LOCK:cadeado|BOX:caixa|BAG:bolsa|BOTTLE:garrafa|CUP:xícara|PLATE:prato|BOWL:tigela|PAN:panela|OVEN:forno|FRIDGE:geladeira|STOVE:fogão|SINK:pia|SHOWER:chuveiro|TOWEL:toalha|SOAP:sabonete|BRUSH:escova|COMB:pente|SCISSORS:tesoura|NEEDLE:agulha|THREAD:linha|BUTTON:botão|POCKET:bolso|WALLET:carteira|UMBRELLA:guarda chuva|GLASSES:óculos|WATCH:relógio de pulso|PHONE:telefone|COMPUTER:computador|TELEVISION:televisão|RADIO:rádio|FAN:ventilador|HEATER:aquecedor|BLANKET:cobertor|PILLOW:travesseiro|SHEET:lençol|CURTAIN:cortina|CARPET:tapete|SHELF:prateleira|DRAWER:gaveta|CLOSET:armário|TOOL:ferramenta|HAMMER:martelo|NAIL:prego|SCREW:parafuso|ROPE:corda|CHAIN:corrente|WIRE:fio|BATTERY:bateria|CHARGER:carregador|SCREEN:tela|KEYBOARD:teclado|MOUSE:mouse|PRINTER:impressora|SPEAKER:caixa de som|HEADPHONES:fones|CAMERA:câmera|VIDEO:vídeo|GAME:jogo|APP:aplicativo|INTERNET:internet|WEBSITE:site|EMAIL:email|PASSWORD:senha|USER:usuário|FILE:arquivo|FOLDER:pasta|PROGRAM:programa|CODE:código|DATA:dados|NETWORK:rede|SIGNAL:sinal|DEVICE:aparelho|MACHINE:máquina|ROBOT:robô|ENGINE:motor|WHEEL:roda|BUTTON:botão|SWITCH:interruptor|LIGHT:luz|POWER:energia|ELECTRICITY:eletricidade",
+"SHIRT:camisa|T SHIRT:camiseta|DRESS:vestido|SKIRT:saia|PANTS:calça|JEANS:jeans|SHORTS:bermuda|JACKET:jaqueta|COAT:casaco|SWEATER:suéter|HOODIE:moletom|HAT:chapéu|CAP:boné|SHOES:sapatos|SNEAKERS:tênis|BOOTS:botas|SANDALS:sandálias|SOCKS:meias|GLOVES:luvas|SCARF:cachecol|BELT:cinto|TIE:gravata|SUIT:terno|UNIFORM:uniforme|PAJAMAS:pijama|SWIMSUIT:roupa de banho|UNDERWEAR:roupa íntima|RING:anel|NECKLACE:colar|BRACELET:pulseira|EARRING:brinco|WATCH:relógio|GLASSES:óculos|SUNGLASSES:óculos de sol|BACKPACK:mochila|HANDBAG:bolsa|WALLET:carteira|FASHION:moda|STYLE:estilo|SIZE:tamanho|SMALL:pequeno|MEDIUM:médio|LARGE:grande|NEW:novo|OLD:velho|CLEAN:limpo|DIRTY:sujo|SOFT:macio|HARD:duro|WARM:quente|COOL:fresco|BEAUTIFUL:bonito|PRETTY:bonito|UGLY:feio|FUNNY:engraçado|HAPPY:feliz|SAD:triste|ANGRY:bravo|TIRED:cansado|HUNGRY:com fome|THIRSTY:com sede|SICK:doente|STRONG:forte|WEAK:fraco|FAST:rápido|SLOW:lento|EASY:fácil|DIFFICULT:difícil|IMPORTANT:importante|SPECIAL:especial|DIFFERENT:diferente|SIMILAR:parecido|FAMOUS:famoso|POPULAR:popular|RICH:rico|POOR:pobre|YOUNG:jovem|OLD:velho|TALL:alto|SHORT:baixo|LONG:comprido|WIDE:largo|NARROW:estreito|HEAVY:pesado|LIGHT:leve|FULL:cheio|EMPTY:vazio|OPEN:aberto|CLOSED:fechado|FREE:livre|BUSY:ocupado|READY:pronto|SAFE:seguro|DANGEROUS:perigoso|QUIET:quieto|LOUD:alto|BRIGHT:brilhante|DARK:escuro|HOT:quente|COLD:frio|WET:molhado|DRY:seco|GOOD:bom|BAD:ruim|GREAT:ótimo|AMAZING:incrível|WONDERFUL:maravilhoso|TERRIBLE:terrível|PERFECT:perfeito|WRONG:errado|RIGHT:certo|TRUE:verdadeiro|FALSE:falso",
+"SCHOOL:escola|CLASS:aula|CLASSROOM:sala de aula|TEACHER:professor|STUDENT:aluno|BOOK:livro|NOTEBOOK:caderno|PEN:caneta|PENCIL:lápis|ERASER:borracha|RULER:régua|PAPER:papel|PAGE:página|WORD:palavra|LETTER:letra|SENTENCE:frase|QUESTION:pergunta|ANSWER:resposta|LESSON:lição|HOMEWORK:tarefa|TEST:prova|EXAM:exame|GRADE:nota|SUBJECT:matéria|MATH:matemática|HISTORY:história|GEOGRAPHY:geografia|SCIENCE:ciências|ENGLISH:inglês|PORTUGUESE:português|SPANISH:espanhol|ART:arte|MUSIC:música|SPORT:esporte|READING:leitura|WRITING:escrita|SPEAKING:fala|LISTENING:escuta|LANGUAGE:idioma|DICTIONARY:dicionário|LIBRARY:biblioteca|UNIVERSITY:universidade|COLLEGE:faculdade|EDUCATION:educação|KNOWLEDGE:conhecimento|IDEA:ideia|THOUGHT:pensamento|MEMORY:memória|MIND:mente|BRAIN:cérebro|LEARN:aprender|TEACH:ensinar|STUDY:estudar|READ:ler|WRITE:escrever|SPEAK:falar|LISTEN:ouvir|UNDERSTAND:entender|REMEMBER:lembrar|FORGET:esquecer|THINK:pensar|KNOW:saber|BELIEVE:acreditar|HOPE:esperar|WISH:desejar|WANT:querer|NEED:precisar|LIKE:gostar|LOVE:amar|HATE:odiar|PREFER:preferir|CHOOSE:escolher|DECIDE:decidir|TRY:tentar|HELP:ajudar|WORK:trabalhar|PLAY:brincar|RUN:correr|WALK:andar|JUMP:pular|SWIM:nadar|DANCE:dançar|SING:cantar|COOK:cozinhar|EAT:comer|DRINK:beber|SLEEP:dormir|WAKE:acordar|DREAM:sonhar|TRAVEL:viajar|DRIVE:dirigir|FLY:voar|BUY:comprar|SELL:vender|PAY:pagar|OPEN:abrir|CLOSE:fechar|START:começar|FINISH:terminar|WAIT:esperar|LOOK:olhar|SEE:ver|HEAR:ouvir|FEEL:sentir|TOUCH:tocar|SMELL:cheirar|TASTE:provar|SMILE:sorrir|LAUGH:rir|CRY:chorar|SHOUT:gritar|WHISPER:sussurrar|CALL:ligar|SEND:enviar|RECEIVE:receber|GIVE:dar|TAKE:pegar|BRING:trazer|FIND:achar|LOSE:perder|WIN:ganhar|BUILD:construir|MAKE:fazer|CREATE:criar|FIX:consertar|CLEAN:limpar|WASH:lavar|CUT:cortar|DRAW:desenhar|PAINT:pintar|PLAY:tocar|WATCH:assistir|VISIT:visitar|MEET:encontrar|TALK:conversar|ASK:perguntar|ANSWER:responder|EXPLAIN:explicar|SHOW:mostrar|HIDE:esconder|SEARCH:procurar|FOLLOW:seguir|LEAD:liderar|JOIN:juntar|LEAVE:sair|ARRIVE:chegar|RETURN:voltar|STAY:ficar|MOVE:mover|STOP:parar|CONTINUE:continuar|CHANGE:mudar|GROW:crescer|FALL:cair|RISE:subir|PUSH:empurrar|PULL:puxar|CARRY:carregar|HOLD:segurar|THROW:jogar|CATCH:pegar|KICK:chutar|HIT:bater|FIGHT:lutar|PROTECT:proteger|SAVE:salvar|HELP:ajudar|CARE:cuidar|SHARE:compartilhar|ENJOY:aproveitar|CELEBRATE:celebrar|RELAX:relaxar|REST:descansar|EXERCISE:exercitar|TRAIN:treinar|PRACTICE:praticar|IMPROVE:melhorar|SUCCEED:vencer|FAIL:falhar|AGREE:concordar|DISAGREE:discordar|PROMISE:prometer|THANK:agradecer|WELCOME:bem vindo|GOODBYE:adeus|HELLO:olá|PLEASE:por favor|SORRY:desculpa|YES:sim|NO:não|MAYBE:talvez|ALWAYS:sempre|NEVER:nunca|SOMETIMES:às vezes|OFTEN:frequentemente|USUALLY:geralmente|NOW:agora|TODAY:hoje|TOMORROW:amanhã|YESTERDAY:ontem|MORNING:manhã|AFTERNOON:tarde|NIGHT:noite|WEEK:semana|MONTH:mês|YEAR:ano|TIME:tempo|DAY:dia|HOUR:hora|MINUTE:minuto|SECOND:segundo|MOMENT:momento|FUTURE:futuro|PAST:passado|PRESENT:presente|EARLY:cedo|LATE:tarde|SOON:logo|ALREADY:já|STILL:ainda|AGAIN:de novo|TOGETHER:juntos|ALONE:sozinho|HERE:aqui|THERE:lá|WHERE:onde|WHEN:quando|WHY:por que|HOW:como|WHAT:o que|WHO:quem|WHICH:qual|EVERY:todo|EACH:cada|ALL:todos|SOME:alguns|MANY:muitos|MUCH:muito|MORE:mais|LESS:menos|VERY:muito|TOO:também|ALSO:também|ONLY:somente|JUST:apenas|REALLY:realmente|ALMOST:quase|ENOUGH:suficiente|TOGETHER:juntos|FIRST:primeiro|LAST:último|NEXT:próximo|OTHER:outro|SAME:mesmo|NEW:novo|OLD:velho|YOUNG:jovem|BIG:grande|SMALL:pequeno|LONG:longo|SHORT:curto|HIGH:alto|LOW:baixo|FAST:rápido|SLOW:lento|EASY:fácil|HARD:difícil|SIMPLE:simples|CLEAR:claro|DARK:escuro|BRIGHT:brilhante|STRONG:forte|WEAK:fraco|HAPPY:feliz|SAD:triste|ANGRY:bravo|CALM:calmo|BRAVE:corajoso|KIND:gentil|FUNNY:engraçado|SERIOUS:sério|SMART:inteligente|WISE:sábio|CRAZY:louco|WILD:selvagem|FREE:livre|SAFE:seguro|READY:pronto|BUSY:ocupado|TIRED:cansado|HUNGRY:com fome|THIRSTY:com sede|HEALTHY:saudável|SICK:doente|RICH:rico|POOR:pobre|FAMOUS:famoso|IMPORTANT:importante|SPECIAL:especial|AMAZING:incrível|BEAUTIFUL:bonito|WONDERFUL:maravilhoso|PERFECT:perfeito|GREAT:ótimo|GOOD:bom|BAD:ruim|BEST:melhor|WORST:pior|BETTER:melhor|HAPPINESS:felicidade|LOVE:amor|PEACE:paz|JOY:alegria|HOPE:esperança|DREAM:sonho|SUCCESS:sucesso|VICTORY:vitória|POWER:poder|MAGIC:magia|ADVENTURE:aventura|JOURNEY:jornada|STORY:história|LEGEND:lenda|MYSTERY:mistério|SECRET:segredo|TREASURE:tesouro|GOLD:ouro|DIAMOND:diamante|CRYSTAL:cristal|CASTLE:castelo|KINGDOM:reino|EMPIRE:império|WORLD:mundo|EARTH:terra|PLANET:planeta|STAR:estrela|MOON:lua|SUN:sol|SKY:céu|CLOUD:nuvem|RAIN:chuva|SNOW:neve|WIND:vento|STORM:tempestade|THUNDER:trovão|LIGHTNING:relâmpago|RAINBOW:arco íris|OCEAN:oceano|SEA:mar|RIVER:rio|LAKE:lago|BEACH:praia|ISLAND:ilha|MOUNTAIN:montanha|FOREST:floresta|DESERT:deserto|VALLEY:vale|CAVE:caverna|VOLCANO:vulcão|FIRE:fogo|WATER:água|ICE:gelo|STONE:pedra|WOOD:madeira|METAL:metal|GLASS:vidro|PLASTIC:plástico|PAPER:papel|CLOTH:tecido|LEATHER:couro|GOLD:ouro|SILVER:prata|IRON:ferro|STEEL:aço|COPPER:cobre|DIAMOND:diamante|PEARL:pérola|RUBY:rubi|EMERALD:esmeralda|SAPPHIRE:safira|CRYSTAL:cristal|JEWEL:joia|CROWN:coroa|SWORD:espada|SHIELD:escudo|ARMOR:armadura|BOW:arco|ARROW:flecha|SPEAR:lança|AXE:machado|HAMMER:martelo|KEY:chave|LOCK:cadeado|DOOR:porta|GATE:portão|BRIDGE:ponte|TOWER:torre|WALL:muro|ROAD:estrada|PATH:caminho|STREET:rua|CITY:cidade|TOWN:cidade pequena|VILLAGE:aldeia|FARM:fazenda|MARKET:mercado|SHOP:loja|STORE:loja|BANK:banco|HOTEL:hotel|RESTAURANT:restaurante|HOSPITAL:hospital|SCHOOL:escola|LIBRARY:biblioteca|MUSEUM:museu|THEATER:teatro|CINEMA:cinema|PARK:parque|GARDEN:jardim|ZOO:zoológico|BEACH:praia|PORT:porto|AIRPORT:aeroporto|STATION:estação|OFFICE:escritório|FACTORY:fábrica|COMPANY:empresa|BUSINESS:negócio|MONEY:dinheiro|PRICE:preço|COST:custo|VALUE:valor|GIFT:presente|PRIZE:prêmio|REWARD:recompensa|GAME:jogo|SPORT:esporte|BALL:bola|TEAM:time|PLAYER:jogador|GOAL:gol|WIN:vitória|LOSE:derrota|SCORE:pontos|RECORD:recorde|CHAMPION:campeão|TROPHY:troféu|MEDAL:medalha|RACE:corrida|FIGHT:luta|BATTLE:batalha|WAR:guerra|PEACE:paz|ARMY:exército|SOLDIER:soldado|CAPTAIN:capitão|GENERAL:general|POLICE:polícia|FIREMAN:bombeiro|DOCTOR:médico|NURSE:enfermeiro|TEACHER:professor|STUDENT:aluno|ARTIST:artista|SINGER:cantor|ACTOR:ator|WRITER:escritor|FARMER:agricultor|DRIVER:motorista|COOK:cozinheiro|BAKER:padeiro|BUTCHER:açougueiro|FISHERMAN:pescador|HUNTER:caçador|BUILDER:construtor|ENGINEER:engenheiro|SCIENTIST:cientista|INVENTOR:inventor|EXPLORER:explorador|TRAVELER:viajante|TOURIST:turista|GUEST:convidado|HOST:anfitrião|FRIEND:amigo|ENEMY:inimigo|STRANGER:estranho|NEIGHBOR:vizinho|LEADER:líder|KING:rei|QUEEN:rainha|PRINCE:príncipe|PRINCESS:princesa|HERO:herói|VILLAIN:vilão|WIZARD:mago|WITCH:bruxa|GHOST:fantasma|VAMPIRE:vampiro|ZOMBIE:zumbi|MONSTER:monstro|DRAGON:dragão|UNICORN:unicórnio|MERMAID:sereia|FAIRY:fada|ANGEL:anjo|DEMON:demônio|GIANT:gigante|DWARF:anão|ELF:elfo|GOBLIN:duende|TROLL:troll|OGRE:ogro|PHOENIX:fênix|PEGASUS:pégaso|CENTAUR:centauro|MINOTAUR:minotauro|CYCLOPS:ciclope|HYDRA:hidra|CHIMERA:quimera|SPHINX:esfinge|GRIFFIN:grifo|BASILISK:basilisco|KRAKEN:kraken|LEVIATHAN:leviatã"
+];
+(function mergeExtraEn(){
+  const existing=new Set(BANKS.en.flat().map(([w])=>w));
+  for(const list of EXTRA_EN){
+    for(const pair of list.split("|")){
+      const i=pair.indexOf(":");
+      const w=pair.slice(0,i),m=pair.slice(i+1);
+      if(!w||existing.has(w))continue;
+      existing.add(w);
+      const len=w.replace(/ /g,"").length;
+      const tier=len<=4?0:len<=7?1:len<=10?2:3;
+      BANKS.en[tier].push([w,m]);
+    }
+  }
+})();
+const EXTRA_EN2=[
+"CAR:carro|BUS:ônibus|TRAIN:trem|PLANE:avião|BOAT:barco|SHIP:navio|BIKE:bicicleta|MOTORCYCLE:moto|TRUCK:caminhão|TAXI:táxi|SUBWAY:metrô|HELICOPTER:helicóptero|ROCKET:foguete|AMBULANCE:ambulância|FIRE TRUCK:caminhão de bombeiros|POLICE CAR:viatura|TRACTOR:trator|VAN:van|JEEP:jipe|CONVERTIBLE:conversível|PICKUP:picape|SCOOTER:patinete|SKATEBOARD:skate|ROLLER SKATES:patins|WHEELCHAIR:cadeira de rodas|STROLLER:carrinho de bebê|CART:carrinho|WAGON:carroça|SLED:trenó|CANOE:canoa|KAYAK:caiaque|SAILBOAT:veleiro|YACHT:iate|SUBMARINE:submarino|BALLOON:balão|PARACHUTE:paraquedas|AIRPORT:aeroporto|STATION:estação|PORT:porto|HARBOR:porto|BRIDGE:ponte|TUNNEL:túnel|ROAD:estrada|STREET:rua|AVENUE:avenida|HIGHWAY:rodovia|SIDEWALK:calçada|CORNER:esquina|TRAFFIC:trânsito|TRAFFIC LIGHT:semáforo|PARKING:estacionamento|GAS STATION:posto de gasolina|GARAGE:garagem|DRIVER:motorista|PASSENGER:passageiro|TICKET:passagem|MAP:mapa|TRIP:viagem|JOURNEY:jornada|DESTINATION:destino|ARRIVAL:chegada|DEPARTURE:partida|LUGGAGE:bagagem|SUITCASE:mala|BACKPACK:mochila|PASSPORT:passaporte|HOTEL:hotel|ROOM:quarto|KEY:chave|RECEPTION:recepção|BREAKFAST:café da manhã|POOL:piscina|BEACH:praia|MOUNTAIN:montanha|FOREST:floresta|RIVER:rio|LAKE:lago|WATERFALL:cachoeira|ISLAND:ilha|DESERT:deserto|VALLEY:vale|CAVE:caverna|VOLCANO:vulcão|GLACIER:geleira|ICEBERG:iceberg|OCEAN:oceano|SEA:mar|WAVE:onda|TIDE:maré|SAND:areia|SHELL:concha|CORAL:coral|PEARL:pérola|TREASURE:tesouro|MAP:mapa|COMPASS:bússola|TELESCOPE:telescópio|BINOCULARS:binóculos|CAMERA:câmera|PHOTO:foto|VIDEO:vídeo|MUSIC:música|SONG:canção|DANCE:dança|PARTY:festa|BIRTHDAY:aniversário|WEDDING:casamento|HOLIDAY:feriado|VACATION:férias|WEEKEND:fim de semana|SUMMER:verão|WINTER:inverno|SPRING:primavera|AUTUMN:outono|SEASON:estação|WEATHER:clima|SUNNY:ensolarado|RAINY:chuvoso|CLOUDY:nublado|WINDY:ventoso|SNOWY:nevando|STORMY:tempestuoso|FOGGY:neblina|HOT:quente|COLD:frio|WARM:morno|COOL:fresco|FREEZING:congelante|THUNDER:trovão|LIGHTNING:relâmpago|RAINBOW:arco íris|CLOUD:nuvem|SKY:céu|SUN:sol|MOON:lua|STAR:estrela|PLANET:planeta|EARTH:terra|MARS:marte|VENUS:vênus|JUPITER:júpiter|SATURN:saturno|GALAXY:galáxia|UNIVERSE:universo|SPACE:espaço|ASTRONAUT:astronauta|ALIEN:alienígena|ROCKET:foguete|SATELLITE:satélite|TELESCOPE:telescópio|COMET:cometa|METEOR:meteoro|ECLIPSE:eclipse|GRAVITY:gravidade|ORBIT:órbita|ATMOSPHERE:atmosfera|OXYGEN:oxigênio|CARBON:carbono|ENERGY:energia|POWER:poder|ELECTRICITY:eletricidade|MAGNET:ímã|LIGHT:luz|SOUND:som|HEAT:calor|PRESSURE:pressão|SPEED:velocidade|FORCE:força|WEIGHT:peso|MASS:massa|VOLUME:volume|TEMPERATURE:temperatura|DEGREE:grau|MEASURE:medida|NUMBER:número|COUNT:contagem|TOTAL:total|HALF:metade|DOUBLE:dobro|TRIPLE:triplo|FIRST:primeiro|SECOND:segundo|THIRD:terceiro|FOURTH:quarto|FIFTH:quinto|SIXTH:sexto|SEVENTH:sétimo|EIGHTH:oitavo|NINTH:nono|TENTH:décimo|HUNDRED:cem|THOUSAND:mil|MILLION:milhão|BILLION:bilhão|ZERO:zero|ONE:um|TWO:dois|THREE:três|FOUR:quatro|FIVE:cinco|SIX:seis|SEVEN:sete|EIGHT:oito|NINE:nove|TEN:dez|ELEVEN:onze|TWELVE:doze|TWENTY:vinte|THIRTY:trinta|FORTY:quarenta|FIFTY:cinquenta|SIXTY:sessenta|SEVENTY:setenta|EIGHTY:oitenta|NINETY:noventa|MONDAY:segunda feira|TUESDAY:terça feira|WEDNESDAY:quarta feira|THURSDAY:quinta feira|FRIDAY:sexta feira|SATURDAY:sábado|SUNDAY:domingo|JANUARY:janeiro|FEBRUARY:fevereiro|MARCH:março|APRIL:abril|MAY:maio|JUNE:junho|JULY:julho|AUGUST:agosto|SEPTEMBER:setembro|OCTOBER:outubro|NOVEMBER:novembro|DECEMBER:dezembro|TODAY:hoje|TOMORROW:amanhã|YESTERDAY:ontem|MORNING:manhã|AFTERNOON:tarde|EVENING:noite|NIGHT:noite|MIDNIGHT:meia noite|NOON:meio dia|WEEK:semana|MONTH:mês|YEAR:ano|CENTURY:século|HISTORY:história|FUTURE:futuro|PAST:passado|PRESENT:presente|TIME:tempo|CLOCK:relógio|WATCH:relógio de pulso|CALENDAR:calendário|SCHEDULE:horário|PLAN:plano|GOAL:objetivo|DREAM:sonho|WISH:desejo|HOPE:esperança|FEAR:medo|COURAGE:coragem|LOVE:amor|HATE:ódio|JOY:alegria|SADNESS:tristeza|ANGER:raiva|PEACE:paz|WAR:guerra|FREEDOM:liberdade|JUSTICE:justiça|TRUTH:verdade|LIE:mentira|SECRET:segredo|MYSTERY:mistério|MAGIC:magia|POWER:poder|STRENGTH:força|WISDOM:sabedoria|KNOWLEDGE:conhecimento|EDUCATION:educação|CULTURE:cultura|TRADITION:tradição|LANGUAGE:idioma|WORD:palavra|LETTER:letra|SENTENCE:frase|STORY:história|BOOK:livro|PAGE:página|CHAPTER:capítulo|AUTHOR:autor|READER:leitor|LIBRARY:biblioteca|SCHOOL:escola|UNIVERSITY:universidade|STUDENT:aluno|TEACHER:professor|LESSON:lição|EXAM:prova|GRADE:nota|DIPLOMA:diploma|DEGREE:diploma|CAREER:carreira|JOB:emprego|WORK:trabalho|OFFICE:escritório|COMPANY:empresa|BUSINESS:negócio|MARKET:mercado|SHOP:loja|STORE:loja|BANK:banco|MONEY:dinheiro|PRICE:preço|COST:custo|VALUE:valor|GOLD:ouro|SILVER:prata|DIAMOND:diamante|JEWEL:joia|TREASURE:tesouro|GIFT:presente|PRIZE:prêmio|REWARD:recompensa|TROPHY:troféu|MEDAL:medalha|CHAMPION:campeão|VICTORY:vitória|DEFEAT:derrota|SUCCESS:sucesso|FAILURE:fracasso|RECORD:recorde|GOAL:gol|TEAM:time|PLAYER:jogador|COACH:treinador|REFEREE:árbitro|STADIUM:estádio|FIELD:campo|COURT:quadra|POOL:piscina|GYM:academia|RACE:corrida|GAME:jogo|MATCH:partida|TOURNAMENT:torneio|LEAGUE:liga|CUP:copa|FINAL:final|SEMIFINAL:semifinal|QUARTERFINAL:quartas de final|CHAMPIONSHIP:campeonato|OLYMPICS:olimpíadas|MARATHON:maratona|SPRINT:corrida rápida|JUMP:salto|THROW:arremesso|KICK:chute|PUNCH:soco|BLOCK:bloqueio|DEFENSE:defesa|ATTACK:ataque|STRATEGY:estratégia|TACTIC:tática|SKILL:habilidade|TALENT:talento|TRAINING:treino|PRACTICE:prática|EXERCISE:exercício|FITNESS:condicionamento|HEALTH:saúde|DIET:dieta|NUTRITION:nutrição|VITAMIN:vitamina|PROTEIN:proteína|ENERGY:energia|STRENGTH:força|MUSCLE:músculo|BONE:osso|HEART:coração|BRAIN:cérebro|LUNG:pulmão|LIVER:fígado|KIDNEY:rim|STOMACH:estômago|BLOOD:sangue|SKIN:pele|HAIR:cabelo|EYE:olho|EAR:orelha|NOSE:nariz|MOUTH:boca|TOOTH:dente|TONGUE:língua|HAND:mão|FOOT:pé|LEG:perna|ARM:braço|HEAD:cabeça|FACE:rosto|NECK:pescoço|SHOULDER:ombro|BACK:costas|CHEST:peito|BELLY:barriga|FINGER:dedo|TOE:dedo do pé|KNEE:joelho|ELBOW:cotovelo|ANKLE:tornozelo|WRIST:pulso|HIP:quadril|WAIST:cintura|CHIN:queixo|CHEEK:bochecha|FOREHEAD:testa|EYEBROW:sobrancelha|EYELASH:cílio|LIP:lábio|BEARD:barba|MUSTACHE:bigode|SMILE:sorriso|LAUGH:risada|CRY:choro|TEAR:lágrima|SWEAT:suor|BREATH:respiração|VOICE:voz|SOUND:som|NOISE:barulho|SILENCE:silêncio|MUSIC:música|SONG:canção|MELODY:melodia|RHYTHM:ritmo|BEAT:batida|GUITAR:violão|PIANO:piano|DRUM:bateria|VIOLIN:violino|FLUTE:flauta|TRUMPET:trompete|SAXOPHONE:saxofone|HARP:harpa|CELLO:violoncelo|CLARINET:clarinete|TROMBONE:trombone|ACCORDION:sanfona|HARMONICA:gaita|BANJO:banjo|MANDOLIN:bandolim|UKULELE:ukulele|KEYBOARD:teclado|SYNTHESIZER:sintetizador|MICROPHONE:microfone|SPEAKER:caixa de som|HEADPHONES:fones|RADIO:rádio|TELEVISION:televisão|MOVIE:filme|CINEMA:cinema|THEATER:teatro|ACTOR:ator|ACTRESS:atriz|DIRECTOR:diretor|CAMERA:câmera|PHOTO:foto|VIDEO:vídeo|IMAGE:imagem|PICTURE:quadro|PAINTING:pintura|DRAWING:desenho|ART:arte|ARTIST:artista|DESIGN:desenho|STYLE:estilo|FASHION:moda|BEAUTY:beleza|COLOR:cor|SHAPE:forma|PATTERN:padrão|TEXTURE:textura|MATERIAL:material|WOOD:madeira|METAL:metal|GLASS:vidro|PLASTIC:plástico|PAPER:papel|CLOTH:tecido|LEATHER:couro|STONE:pedra|MARBLE:mármore|GRANITE:granito|CONCRETE:concreto|BRICK:tijolo|STEEL:aço|IRON:ferro|COPPER:cobre|BRONZE:bronze|BRASS:latão|ALUMINUM:alumínio|SILVER:prata|GOLD:ouro|PLATINUM:platina|DIAMOND:diamante|RUBY:rubi|EMERALD:esmeralda|SAPPHIRE:safira|PEARL:pérola|CRYSTAL:cristal|JEWEL:joia|CROWN:coroa|RING:anel|NECKLACE:colar|BRACELET:pulseira|EARRING:brinco|WATCH:relógio|GLASSES:óculos|SUNGLASSES:óculos de sol|HAT:chapéu|CAP:boné|SCARF:cachecol|GLOVES:luvas|BELT:cinto|TIE:gravata|SUIT:terno|DRESS:vestido|SKIRT:saia|SHIRT:camisa|PANTS:calça|JEANS:jeans|SHORTS:bermuda|JACKET:jaqueta|COAT:casaco|SWEATER:suéter|HOODIE:moletom|SHOES:sapatos|SNEAKERS:tênis|BOOTS:botas|SANDALS:sandálias|SOCKS:meias|UNDERWEAR:roupa íntima|PAJAMAS:pijama|SWIMSUIT:roupa de banho|UNIFORM:uniforme|COSTUME:fantasia|MASK:máscara|HELMET:capacete|ARMOR:armadura|SHIELD:escudo|SWORD:espada|BOW:arco|ARROW:flecha|SPEAR:lança|AXE:machado|HAMMER:martelo|KNIFE:faca|GUN:arma|CANNON:canhão|BOMB:bomba|EXPLOSION:explosão|FIRE:fogo|FLAME:chama|SMOKE:fumaça|ASH:cinza|DUST:poeira|DIRT:sujeira|MUD:lama|SAND:areia|ROCK:pedra|STONE:pedra|MOUNTAIN:montanha|HILL:colina|VALLEY:vale|CLIFF:penhasco|CAVE:caverna|FOREST:floresta|JUNGLE:selva|DESERT:deserto|ISLAND:ilha|BEACH:praia|OCEAN:oceano|SEA:mar|RIVER:rio|LAKE:lago|POND:lagoa|STREAM:córrego|WATERFALL:cachoeira|SPRING:nascente|FOUNTAIN:fonte|WELL:poço|DAM:represa|BRIDGE:ponte|ROAD:estrada|PATH:caminho|TRAIL:trilha|STREET:rua|AVENUE:avenida|HIGHWAY:rodovia|TUNNEL:túnel|TOWER:torre|CASTLE:castelo|PALACE:palácio|TEMPLE:templo|CHURCH:igreja|MOSQUE:mesquita|SYNAGOGUE:sinagoga|PYRAMID:pirâmide|STATUE:estátua|MONUMENT:monumento|MUSEUM:museu|LIBRARY:biblioteca|SCHOOL:escola|UNIVERSITY:universidade|HOSPITAL:hospital|CLINIC:clínica|PHARMACY:farmácia|MARKET:mercado|BAKERY:padaria|BUTCHER:açougue|GROCERY:mercearia|RESTAURANT:restaurante|CAFE:cafeteria|BAR:bar|HOTEL:hotel|MOTEL:motel|HOSTEL:hostel|AIRPORT:aeroporto|STATION:estação|PORT:porto|HARBOR:porto|GARAGE:garagem|PARKING:estacionamento|OFFICE:escritório|FACTORY:fábrica|WAREHOUSE:armazém|FARM:fazenda|BARN:celeiro|FIELD:campo|GARDEN:jardim|PARK:parque|ZOO:zoológico|AQUARIUM:aquário|CIRCUS:circo|THEATER:teatro|CINEMA:cinema|STADIUM:estádio|GYM:academia|POOL:piscina|BEACH:praia|MOUNTAIN:montanha|FOREST:floresta|DESERT:deserto|ISLAND:ilha|CITY:cidade|TOWN:cidade pequena|VILLAGE:aldeia|CAPITAL:capital|COUNTRY:país|STATE:estado|REGION:região|CONTINENT:continente|WORLD:mundo|EARTH:terra|PLANET:planeta|UNIVERSE:universo|GALAXY:galáxia|STAR:estrela|SUN:sol|MOON:lua|SKY:céu|CLOUD:nuvem|RAIN:chuva|SNOW:neve|WIND:vento|STORM:tempestade|THUNDER:trovão|LIGHTNING:relâmpago|RAINBOW:arco íris|FIRE:fogo|WATER:água|ICE:gelo|EARTH:terra|AIR:ar|ENERGY:energia|POWER:poder|MAGIC:magia|DREAM:sonho|HOPE:esperança|LOVE:amor|PEACE:paz|JOY:alegria|HAPPINESS:felicidade|FREEDOM:liberdade|JUSTICE:justiça|TRUTH:verdade|WISDOM:sabedoria|COURAGE:coragem|STRENGTH:força|BEAUTY:beleza|SUCCESS:sucesso|VICTORY:vitória|GLORY:glória|HONOR:honra|PRIDE:orgulho|SHAME:vergonha|FEAR:medo|ANGER:raiva|SADNESS:tristeza|PAIN:dor|DEATH:morte|LIFE:vida|BIRTH:nascimento|GROWTH:crescimento|CHANGE:mudança|TIME:tempo|SPACE:espaço|LIGHT:luz|DARKNESS:escuridão|SHADOW:sombra|SILENCE:silêncio|SOUND:som|MUSIC:música|VOICE:voz|WORD:palavra|LANGUAGE:idioma|STORY:história|LEGEND:lenda|MYTH:mito|SECRET:segredo|MYSTERY:mistério|ADVENTURE:aventura|JOURNEY:jornada|QUEST:missão|MISSION:missão|CHALLENGE:desafio|VICTORY:vitória|TREASURE:tesouro|GOLD:ouro|DIAMOND:diamante|CRYSTAL:cristal|MAGIC:magia|POWER:poder|ENERGY:energia|FORCE:força|SPEED:velocidade|STRENGTH:força|SKILL:habilidade|TALENT:talento|GENIUS:gênio|HERO:herói|LEGEND:lenda|CHAMPION:campeão|WARRIOR:guerreiro|KNIGHT:cavaleiro|WIZARD:mago|WITCH:bruxa|DRAGON:dragão|MONSTER:monstro|GHOST:fantasma|VAMPIRE:vampiro|ZOMBIE:zumbi|ALIEN:alienígena|ROBOT:robô|CYBORG:ciborgue|ANDROID:androide|MACHINE:máquina|COMPUTER:computador|PHONE:telefone|TABLET:tablet|CAMERA:câmera|TELEVISION:televisão|RADIO:rádio|INTERNET:internet|WEBSITE:site|EMAIL:email|MESSAGE:mensagem|CALL:ligação|VIDEO:vídeo|PHOTO:foto|IMAGE:imagem|FILE:arquivo|FOLDER:pasta|PROGRAM:programa|APP:aplicativo|GAME:jogo|CODE:código|DATA:dados|NETWORK:rede|SIGNAL:sinal|BATTERY:bateria|CHARGER:carregador|SCREEN:tela|KEYBOARD:teclado|MOUSE:mouse|PRINTER:impressora|SPEAKER:caixa de som|HEADPHONES:fones|MICROPHONE:microfone|LIGHT:luz|POWER:energia|ELECTRICITY:eletricidade"
+];
+(function mergeExtraEn2(){
+  const existing=new Set(BANKS.en.flat().map(([w])=>w));
+  for(const list of EXTRA_EN2){
+    for(const pair of list.split("|")){
+      const i=pair.indexOf(":");
+      const w=pair.slice(0,i),m=pair.slice(i+1);
+      if(!w||existing.has(w))continue;
+      existing.add(w);
+      const len=w.replace(/ /g,"").length;
+      const tier=len<=4?0:len<=7?1:len<=10?2:3;
+      BANKS.en[tier].push([w,m]);
+    }
+  }
+})();
+/* Nenhuma palavra com símbolo/caractere especial no aplicativo */
+for(const lg of Object.keys(BANKS)){
+  BANKS[lg]=BANKS[lg].map(tier=>tier.filter(([w])=>/^[ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÇÉÊÍÓÔÕÚÜÑ ]+$/.test(w)));
+}
+const LANGS={pt:{flag:"🇧🇷",name:"Português"},en:{flag:"🇺🇸",name:"English"},es:{flag:"🇪🇸",name:"Español"}};
+const UNIT_NAMES=["Primeiros tiros","Cidade em chamas","Porto dos monstros","Floresta viva","Vulcão acordado","Reino de gelo","Deserto sem fim","Galáxia distante","Castelo sombrio","Inferno neon","Mar de tesouros","Montanha final"];
+const FXWORDS=["BOOM!","POW!","BLAZING!","KABOOM!","CRASH!","ZAP!","BANG!","SMASH!"];
+let state="menu",level=1,score=0,combo=0,bestCombo=0,armor=100,monsterHP=100,monsterMax=100;
+let word="",nextWordTxt="",typed=0,wordsDone=0,timeLeft=0,timeTotal=1,lastTs=0,muted=false,rafId=null;
+let runStart=0,elapsedBefore=0,lastSave=0,lastRoar=0,lastTier=1;
+const PHASES=[
+ {name:"PORTO",sky:"linear-gradient(180deg,#2b1b4d 0%,#7a2e5e 30%,#e0653a 55%,#f7a44a 68%,#f9c86b 72%)",hue:0},
+ {name:"CIDADE",sky:"linear-gradient(180deg,#101d42 0%,#274b8f 38%,#4aa3c7 62%,#bfe8ef 74%)",hue:40},
+ {name:"VULCÃO",sky:"linear-gradient(180deg,#1a0505 0%,#5e1220 34%,#c72c1e 58%,#ff8a3d 74%)",hue:-35},
+ {name:"GELO",sky:"linear-gradient(180deg,#123a6e 0%,#2e7fb8 38%,#8fd8f2 64%,#e8fbff 76%)",hue:95},
+ {name:"FLORESTA",sky:"linear-gradient(180deg,#06281e 0%,#14532d 38%,#3f9e4d 64%,#cde86b 76%)",hue:70},
+ {name:"DESERTO",sky:"linear-gradient(180deg,#4a1e5e 0%,#b84a6e 34%,#f08a4b 60%,#ffd98a 76%)",hue:18},
+ {name:"ESPAÇO",sky:"linear-gradient(180deg,#02020f 0%,#141452 42%,#4b2a8f 68%,#8b5cf6 80%)",hue:130},
+ {name:"INFERNO NEON",sky:"linear-gradient(180deg,#16002b 0%,#5e005e 36%,#c2188f 62%,#ff5e3a 78%)",hue:170},
+ {name:"RUÍNAS ANTIGAS",sky:"linear-gradient(180deg,#292524 0%,#57534e 38%,#a16207 66%,#fde68a 80%)",hue:28},
+ {name:"MUNDO TECH",sky:"linear-gradient(180deg,#022c22 0%,#065f46 38%,#0891b2 66%,#a5f3fc 80%)",hue:150}
+];
+const WORLD_FX=["⚓⛵🌊","🏙️🚕💡","🌋🔥🪨","❄️☃️🧊","🌲🦋🍄","🏜️🌵☀️","🪐⭐🚀","🔥💜⚡","🏛️🗿🔱","🤖💻🔌"];
+let best=+(localStorage.getItem("dm_best")||localStorage.getItem("typestrike_best")||0);
+let rank=[];try{rank=JSON.parse(localStorage.getItem("dm_rank")||"[]");}catch(e){rank=[];}
+let savedRun=null;try{savedRun=JSON.parse(localStorage.getItem("dm_run")||"null");}catch(e){savedRun=null;}
+/* curso, perfil, ofensiva, ajustes */
+let lang=localStorage.getItem("dm_lang")||"pt";
+let course={pt:{done:{},xp:0},en:{done:{},xp:0},es:{done:{},xp:0}};
+try{const c=JSON.parse(localStorage.getItem("dm_course")||"null");if(c)course=Object.assign(course,c);}catch(e){}
+let settings={accents:false,vibe:true,hint:true};
+try{Object.assign(settings,JSON.parse(localStorage.getItem("dm_settings")||"{}"));}catch(e){}
+let streak={count:0,last:"",days:[]};
+try{Object.assign(streak,JSON.parse(localStorage.getItem("dm_streak")||"{}"));}catch(e){}
+let appTime={total:0,today:0,date:""};
+try{Object.assign(appTime,JSON.parse(localStorage.getItem("dm_time")||"{}"));}catch(e){}
+let outfit=localStorage.getItem("dm_outfit")||"coruja";
+let lesson=null,lessonQueue=[],lessonIdx=0,lessonErrors=0,lessonXp=0,meaningTxt="";
+const OUTFITS=[
+ {id:"coruja",emoji:"🦉",acc:"",bg:"#7a4a21",lvl:1,nome:"Coruja"},
+ {id:"pirata",emoji:"🦜",acc:"🏴‍☠️",bg:"#0e7490",lvl:2,nome:"Pirata"},
+ {id:"ninja",emoji:"🥷",acc:"⭐",bg:"#27272a",lvl:3,nome:"Ninja"},
+ {id:"astro",emoji:"👨‍🚀",acc:"🚀",bg:"#1e3a8a",lvl:4,nome:"Astronauta"},
+ {id:"mago",emoji:"🧙",acc:"🪄",bg:"#5b21b6",lvl:5,nome:"Mago"},
+ {id:"rei",emoji:"🤴",acc:"👑",bg:"#92400e",lvl:6,nome:"Rei"},
+ {id:"robo",emoji:"🤖",acc:"⚡",bg:"#155e75",lvl:7,nome:"Robô"},
+ {id:"dragao",emoji:"🐲",acc:"🔥",bg:"#14532d",lvl:8,nome:"Dragão"}
+];
+settings.difficulty=settings.difficulty||"auto";
+settings.reduceFx=!!settings.reduceFx;
+settings.fx3d=settings.fx3d!==false;
+let learn={words:{},recent:{pt:[],en:[],es:[]},history:[],goals:{date:"",progress:{},claimed:{}},ach:{},trophies:[],prizes:{},records:{score:0,combo:0,words:0,ppm:0,accuracy:0,lessons:0,correctStreak:0,byLang:{},free:0},stats:{},bossKills:0,totalWords:0,totalCorrect:0,totalErrors:0,correctStreak:0,adapt:0};
+try{const l=JSON.parse(localStorage.getItem("dm_learn")||"null");if(l)learn=Object.assign(learn,l);}catch(e){}
+learn.words=learn.words||{};learn.recent=Object.assign({pt:[],en:[],es:[]},learn.recent);
+learn.history=learn.history||[];learn.ach=learn.ach||{};learn.trophies=learn.trophies||[];learn.prizes=learn.prizes||{};
+learn.records=Object.assign({score:0,combo:0,words:0,ppm:0,accuracy:0,lessons:0,correctStreak:0,byLang:{},free:0},learn.records);
+learn.records.byLang=learn.records.byLang||{};learn.stats=learn.stats||{};
+learn.coins=learn.coins||0;learn.kills=learn.kills||0;
+learn.seen=Object.assign({pt:[],en:[],es:[]},learn.seen);
+learn.letterErrors=learn.letterErrors||{};
+let monsterType=-1;
+let mode="lesson",lessonTarget=10,wordErrors=0,runCorrect=0,runErrors=0,runChars=0,challengeTarget=0,vocabFilter="all";
+let typeMeter=0,lastCorrectAt=0,airLetterEls=[];
+let powers={xpUntil:0,coinUntil:0,furyUntil:0,freezeUntil:0,shield:0,aim:0};
+let lives=6;
+const PRIZES=[
+ {emoji:"🏴‍☠️",acc:"💰",bg:"#92400e",nome:"Pirata Dourado",trofeu:"Troféu de Bronze",tic:"🥉"},
+ {emoji:"🥷",acc:"🌈",bg:"#312e81",nome:"Ninja Neon",trofeu:"Troféu de Prata",tic:"🥈"},
+ {emoji:"👨‍🚀",acc:"🪐",bg:"#1e3a8a",nome:"Astronauta Galáctico",trofeu:"Troféu de Ouro",tic:"🥇"},
+ {emoji:"🧙",acc:"🔮",bg:"#5b21b6",nome:"Mago Supremo",trofeu:"Troféu de Cristal",tic:"💎"},
+ {emoji:"🤴",acc:"👑",bg:"#b45309",nome:"Rei do Combo",trofeu:"Troféu Diamante",tic:"💠"},
+ {emoji:"🤖",acc:"⚡",bg:"#155e75",nome:"Robô Lendário",trofeu:"Troféu Platina",tic:"🏆"},
+ {emoji:"🐲",acc:"🔥",bg:"#7f1d1d",nome:"Dragão de Fogo",trofeu:"Troféu Rubi",tic:"♦️"},
+ {emoji:"🦸",acc:"🦸",bg:"#0f766e",nome:"Caçador de Monstros",trofeu:"Troféu Esmeralda",tic:"💚"},
+ {emoji:"🦸‍♂️",acc:"🌌",bg:"#3730a3",nome:"Herói Cósmico",trofeu:"Troféu Safira",tic:"💙"},
+ {emoji:"👑",acc:"⭐",bg:"#854d0e",nome:"Lenda da Digitação",trofeu:"Troféu Supremo",tic:"👑"}
+];
+const ACHIEVEMENTS=[
+ {id:"first_word",ic:"🌱",nm:"Primeira palavra",ds:"Complete sua primeira palavra",test:()=>learn.totalWords>=1},
+ {id:"words_100",ic:"📚",nm:"100 palavras",ds:"Complete 100 palavras",test:()=>learn.totalWords>=100},
+ {id:"words_1000",ic:"🎓",nm:"1.000 palavras",ds:"Complete 1.000 palavras",test:()=>learn.totalWords>=1000},
+ {id:"lessons_10",ic:"🗺️",nm:"10 lições",ds:"Conclua 10 lições",test:()=>totalLessons()>=10},
+ {id:"lessons_100",ic:"🏔️",nm:"100 lições",ds:"Conclua 100 lições",test:()=>totalLessons()>=100},
+ {id:"boss_1",ic:"👹",nm:"Caçador de chefões",ds:"Derrote seu primeiro chefão",test:()=>learn.bossKills>=1},
+ {id:"boss_10",ic:"⚔️",nm:"10 chefões",ds:"Derrote 10 chefões",test:()=>learn.bossKills>=10},
+ {id:"combo_8",ic:"🔥",nm:"Combo x6 UAU",ds:"Alcance o combo x6",test:()=>learn.records.combo>=16},
+ {id:"combo_16",ic:"🌈",nm:"Combo x16",ds:"Alcance o combo arco-íris x16",test:()=>learn.records.combo>=40},
+ {id:"streak_7",ic:"📅",nm:"Uma semana",ds:"7 dias de ofensiva",test:()=>streak.count>=7},
+ {id:"streak_30",ic:"🌋",nm:"Um mês",ds:"30 dias de ofensiva",test:()=>streak.count>=30},
+ {id:"xp_1000",ic:"💎",nm:"1.000 XP",ds:"Acumule 1.000 XP",test:()=>totalXp()>=1000},
+ {id:"vocab_100",ic:"📖",nm:"Vocabulário vivo",ds:"Aprenda 100 palavras",test:()=>Object.keys(learn.words).length>=100},
+ {id:"master_25",ic:"🏆",nm:"25 dominadas",ds:"Domine 25 palavras",test:()=>masteredWords().length>=25},
+ {id:"prize_1",ic:"🎁",nm:"Primeiro prêmio",ds:"Ganhe um prêmio de 10 fases",test:()=>learn.trophies.length>=1},
+ {id:"tri",ic:"🌎",nm:"Trilíngue",ds:"Conclua lição nos 3 idiomas",test:()=>["pt","en","es"].every(l=>Object.keys(course[l].done).length>0)},
+ {id:"speed_20",ic:"⚡",nm:"Dedos rápidos",ds:"20 palavras por minuto",test:()=>learn.records.ppm>=20},
+ {id:"perfect",ic:"🎯",nm:"Sem erros",ds:"100 acertos seguidos de letras",test:()=>learn.records.correctStreak>=100}
+];
+function totalLessons(){return Object.keys(course.pt.done).length+Object.keys(course.en.done).length+Object.keys(course.es.done).length;}
+function totalXp(){return course.pt.xp+course.en.xp+course.es.xp;}
+function playerLevel(){return Math.floor(Math.sqrt(totalXp()/120))+1;}
+function xpForLevel(l){return 120*(l-1)*(l-1);}
+if(best>0)$("bestLine").textContent="🏆 Recorde: "+best+" pontos";
+
+/* ---------- TECLADO ---------- */
+const ROWS=["QWERTYUIOP","ASDFGHJKLÇ","ZXCVBNM","ÃÕÁÉÍÓÚÂÊÔÀÑ"];
+const accentRowEl=()=>kb.children[3];
+const keyEls={};
+const kb=$("kb");
+ROWS.forEach((row,ri)=>{
+  const r=document.createElement("div");r.className="krow";
+  [...row].forEach(ch=>{
+    const b=document.createElement("button");b.className="key";b.textContent=ch;b.dataset.key=ch;
+    if(ri===3){b.style.height="42px";b.style.fontSize="16px";b.style.background="linear-gradient(180deg,#ffe9b8,#f2cf8a 70%,#d9ae5e)";}
+    b.addEventListener("pointerdown",e=>{e.preventDefault();pressKey(ch,b);});
+    keyEls[ch]=b;r.appendChild(b);
+  });
+  kb.appendChild(r);
+});
+const spaceRow=document.createElement("div");spaceRow.className="krow";
+const space=document.createElement("button");space.className="key wide";space.textContent="ESPAÇO";
+space.addEventListener("pointerdown",e=>{e.preventDefault();pressKey(" ",space);});
+spaceRow.appendChild(space);kb.appendChild(spaceRow);
+document.addEventListener("keydown",e=>{
+  if(e.repeat)return;
+  const ch=e.key.toUpperCase();
+  if(/^[ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÇÉÊÍÓÔÕÚÜÑ ]$/.test(ch)){const el=keyEls[ch]||space;el.classList.add("pressed");setTimeout(()=>el.classList.remove("pressed"),90);pressKey(ch,el);}
+  if(e.key==="Enter"&&state!=="playing")startGame();
+});
+
+/* ---------- SOM (sintetizado, sem arquivos) ---------- */
+let AC=null;
+function audio(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC;}
+function noiseBuf(ac,dur){const b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b;}
+function shotSound(big){
+  if(muted)return;const ac=audio(),t=ac.currentTime;
+  const src=ac.createBufferSource();src.buffer=noiseBuf(ac,big?.5:.16);
+  const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.setValueAtTime(big?900:3200,t);f.frequency.exponentialRampToValueAtTime(120,t+(big?.5:.14));
+  const g=ac.createGain();g.gain.setValueAtTime(big?.85:.4,t);g.gain.exponentialRampToValueAtTime(.001,t+(big?.55:.16));
+  src.connect(f).connect(g).connect(ac.destination);src.start(t);
+  const o=ac.createOscillator();o.type="triangle";o.frequency.setValueAtTime(big?160:520,t);o.frequency.exponentialRampToValueAtTime(50,t+(big?.4:.1));
+  const og=ac.createGain();og.gain.setValueAtTime(big?.6:.18,t);og.gain.exponentialRampToValueAtTime(.001,t+(big?.45:.12));
+  o.connect(og).connect(ac.destination);o.start(t);o.stop(t+(big?.5:.14));
+}
+function errSound(){
+  if(muted)return;const ac=audio(),t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type="sawtooth";o.frequency.setValueAtTime(160,t);o.frequency.linearRampToValueAtTime(90,t+.18);
+  g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22);
+}
+function levelSound(){
+  if(muted)return;const ac=audio(),t=ac.currentTime;
+  [523,659,784,1046].forEach((fq,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=fq;
+    g.gain.setValueAtTime(.12,t+i*.09);g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.22);
+    o.connect(g).connect(ac.destination);o.start(t+i*.09);o.stop(t+i*.09+.24);});
+}
+
+/* ---------- JOGO ---------- */
+function multiplier(){return combo>=45?16:combo>=30?10:combo>=20?6:combo>=14?4:combo>=10?3:combo>=5?2:1;}
+const ACCENT_RE=/[ÇÃÕÁÉÍÓÚÂÊÔÀÑ]/;
+function wordPool(){
+  const tiers=BANKS[lang];
+  let tier=Math.floor((level-1)/2);
+  if(settings.difficulty==="easy")tier=Math.max(0,tier-1);
+  if(settings.difficulty==="hard"||settings.difficulty==="extreme")tier+=1;
+  if(settings.difficulty==="auto")tier+=learn.adapt>=1.5?1:learn.adapt<=-1.5?-1:0;
+  tier=Math.max(0,Math.min(tiers.length-1,tier));
+  let pool=tiers[tier].concat(tier>0?tiers[tier-1]:[]);
+  const phase=lesson!==null?lesson+1:level;
+  let minLen=phase>=25?7:phase>=16?6:phase>=10?5:phase>=5?4:3;
+  if(settings.difficulty==="easy")minLen=Math.max(3,minLen-1);
+  if(settings.difficulty==="hard")minLen+=1;
+  if(settings.difficulty==="extreme")minLen+=2;
+  const longPool=pool.filter(([w])=>w.replace(/ /g,"").length>=minLen);
+  if(longPool.length>=10)pool=longPool;
+  if(!settings.accents){
+    const plain=pool.filter(([w])=>!ACCENT_RE.test(w));
+    if(plain.length>=8)pool=plain;
+    else pool=tiers.flat().filter(([w])=>!ACCENT_RE.test(w));
+  }
+  return pool;
+}
+function weakLetters(){
+  return Object.entries(learn.letterErrors)
+    .filter(([,n])=>n>=3).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([ch])=>ch);
+}
+function randomEntry(exclude){
+  const pool=wordPool();
+  const seen=new Set(learn.seen[lang]||[]);
+  const recent=new Set(learn.recent[lang]||[]);
+  const weak=weakLetters();
+  let candidates;
+  if(weak.length&&Math.random()<.32){
+    candidates=pool.filter(([w])=>w!==exclude&&weak.some(ch=>w.includes(ch)));
+  }else{
+    candidates=pool.filter(([w])=>w!==exclude&&!seen.has(w)&&!recent.has(w));
+    if(!candidates.length)candidates=pool.filter(([w])=>w!==exclude&&!recent.has(w));
+    if(!candidates.length)candidates=pool.filter(([w])=>w!==exclude);
+  }
+  if(!candidates.length)candidates=pool;
+  const e=candidates[Math.floor(Math.random()*candidates.length)];
+  const seenList=learn.seen[lang]||[];
+  if(!seenList.includes(e[0])){seenList.push(e[0]);learn.seen[lang]=seenList.slice(-2500);}
+  return e;
+}
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function buildLessonQueue(entries){
+  let pool;
+  if(entries&&entries.length){
+    pool=shuffleArr([...entries]);
+  }else{
+    const all=wordPool();
+    const recent=new Set(learn.recent[lang]||[]);
+    const seenWords=new Set(learn.seen[lang]||[]);
+    const weak=weakLetters();
+    const fresh=all.filter(([w])=>!recent.has(w)&&!seenWords.has(w));
+    const weakPool=weak.length?all.filter(([w])=>weak.some(ch=>w.includes(ch))):[];
+    const review=reviewWords(lang).slice(0,3).map(r=>[r.word,r.meaning]);
+    pool=shuffleArr((fresh.length>=10?fresh:all.filter(([w])=>!recent.has(w))).concat(shuffleArr(weakPool).slice(0,3)));
+    lessonQueue=[];
+    review.forEach(e=>{if(lessonQueue.length<3&&!lessonQueue.some(q=>q[0]===e[0]))lessonQueue.push(e);});
+    for(const e of pool){
+      if(lessonQueue.length>=10)break;
+      if(!lessonQueue.some(q=>q[0]===e[0]))lessonQueue.push(e);
+    }
+    lessonQueue=shuffleArr(lessonQueue);
+    lessonTarget=lessonQueue.length;
+    lessonIdx=0;
+    rememberRecent(lessonQueue);
+    return;
+  }
+  const seen=new Set();lessonQueue=[];
+  for(const e of pool){
+    if(seen.has(e[0]))continue;
+    seen.add(e[0]);lessonQueue.push(e);
+    if(lessonQueue.length>=10)break;
+  }
+  lessonTarget=lessonQueue.length;
+  lessonIdx=0;
+  rememberRecent(lessonQueue);
+}
+function rememberRecent(queue){
+  const list=learn.recent[lang]||[];
+  const seenList=learn.seen[lang]||[];
+  queue.forEach(([w])=>{
+    const i=list.indexOf(w);if(i>=0)list.splice(i,1);list.push(w);
+    if(!seenList.includes(w))seenList.push(w);
+  });
+  learn.recent[lang]=list.slice(-300);
+  learn.seen[lang]=seenList.slice(-2500);
+}
+function spawnAirLetters(){
+  airLetterEls.forEach(e=>e.remove());airLetterEls=[];
+  const letters=[...word.replace(/ /g,"")].slice(0,9);
+  letters.forEach((ch,i)=>{
+    const el=document.createElement("div");el.className="airLetter";el.textContent=ch;
+    const angle=(i/Math.max(1,letters.length-1))*Math.PI;
+    el.style.left=(12+Math.cos(angle)*34+34)+"%";
+    el.style.top=(24-Math.sin(angle)*13)+"%";
+    el.style.animationDelay=(i*.13)+"s";
+    scene.appendChild(el);airLetterEls.push(el);
+  });
+}
+function shootAirLetter(index){
+  const el=airLetterEls[index];
+  if(!el)return;
+  const s=scene.getBoundingClientRect(),r=el.getBoundingClientRect();
+  const x=r.left-s.left+r.width/2,y=r.top-s.top+r.height/2;
+  el.classList.add("hitAir");
+  explosionFx(x,y,false);
+  burst(x,y,12,true);
+  if(Math.random()<.35)earnCoins(1,x,y);
+  setTimeout(()=>el.remove(),400);
+}
+function updateTypeMeter(){
+  typeMeter=Math.max(0,Math.min(100,typeMeter));
+  $("typeMeterFill").style.width=typeMeter+"%";
+  $("typeMeterVal").textContent=typeMeter>=85?"FULL 🔥":typeMeter>=65?"6X UAU! 😱":typeMeter>=45?"3X ⚡":typeMeter>=25?"2X ✨":"1X";
+}
+function pickWord(){
+  wordErrors=0;
+  if(lesson!==null||mode==="review"||mode==="fav"){
+    const entry=lessonQueue[lessonIdx];
+    word=entry[0];meaningTxt=entry[1];
+    nextWordTxt=lessonQueue[lessonIdx+1]?lessonQueue[lessonIdx+1][0]:"🏆 ÚLTIMA PALAVRA";
+    const label=mode==="review"?"🔁 REVISÃO":mode==="fav"?"⭐ FAVORITAS":`${LANGS[lang].flag} LIÇÃO ${lesson+1}`;
+    $("lessonProgress").textContent=`${label} · PALAVRA ${lessonIdx+1}/${lessonTarget}`;
+  }else{
+    const entry=randomEntry(word);
+    word=entry[0];meaningTxt=entry[1];
+    nextWordTxt=randomEntry(word)[0];
+    $("lessonProgress").textContent=mode==="challenge"
+      ?`🔥 RECORDE ${challengeTarget} · VOCÊ ${score} ${score>=challengeTarget?"✅ PASSOU!":"· faltam "+(challengeTarget-score)}`
+      :`${LANGS[lang].flag} MODO LIVRE · FASE ${level}`;
+  }
+  typed=0;
+  const phaseNow=lesson!==null?lesson+1:level;
+  const perLetter=Math.max(.68,1.22-Math.min(phaseNow,45)*.012);
+  timeTotal=Math.max(3.2,word.replace(/ /g,"").length*perLetter)*difficultyTimeFactor();
+  timeLeft=timeTotal;
+  document.querySelector("#nextWord b").textContent=nextWordTxt;
+  $("meaning").textContent=lang==="pt"?`💡 ${meaningTxt}`:`${LANGS[lang].flag} significa: ${meaningTxt}`;
+  refreshAccentRow();
+  spawnAirLetters();
+  renderWord();updateHint();
+}
+function applyPhase(showBanner){
+  const ph=PHASES[(level-1)%PHASES.length];
+  scene.style.background=ph.sky;
+  monster.style.setProperty("--hue",ph.hue+"deg");
+  const fxIcons=[...WORLD_FX[(level-1)%WORLD_FX.length]];
+  $("worldFx").innerHTML=fxIcons.concat(fxIcons).map((ic,i)=>
+    `<span style="left:${6+i*16}%;top:${10+(i%3)*17}%;animation-delay:${i*.45}s">${ic}</span>`).join("");
+  const displayPhase=lesson!==null?lesson+1:level;
+  $("levelLab").textContent="FASE "+String(displayPhase).padStart(2,"0")+" · "+ph.name;
+  if(showBanner){
+    const b=$("phaseBanner");
+    b.querySelector(".p1").textContent="FASE "+displayPhase;
+    b.querySelector(".p2").textContent=ph.name;
+    b.classList.remove("show");void b.offsetWidth;b.classList.add("show");
+  }
+}
+const POWER_INFO={
+  explosion:{ic:"💥",nm:"EXPLOSÃO TOTAL!",ds:"Tudo explode: dano gigante, pontos e moedas!"},
+  xp:{ic:"💎",nm:"XP TRIPLO x3!",ds:"+1 minuto de XP x3 — acumula até 3 minutos!"},
+  coins:{ic:"🪙",nm:"MOEDAS EM DOBRO x2!",ds:"+1 minuto ganhando o dobro de moedas!"},
+  shield:{ic:"🛡️",nm:"ESCUDO!",ds:"+3 escudos que bloqueiam erros e dano!"},
+  freeze:{ic:"❄️",nm:"TEMPO CONGELADO!",ds:"O relógio para por 12 segundos!"},
+  fury:{ic:"🔥",nm:"FÚRIA!",ds:"Dano x3 no monstro por 30 segundos!"},
+  aim:{ic:"🎯",nm:"MIRA DOURADA!",ds:"Próximas 12 letras valem o dobro!"},
+  rain:{ic:"🌧️",nm:"CHUVA DE MOEDAS!",ds:"Moedas caindo do céu pra você!"},
+  life1:{ic:"❤️",nm:"+1 VIDA!",ds:"Você ganhou mais uma vida!"},
+  life2:{ic:"💖",nm:"+2 VIDAS!",ds:"Você ganhou duas vidas extras!"},
+  life3:{ic:"💗",nm:"+3 VIDAS!",ds:"Prêmio raro: três vidas extras!"}
+};
+function powerBanner(type){
+  const info=POWER_INFO[type],b=$("powerBanner");
+  b.querySelector(".ic").textContent=info.ic;
+  b.querySelector(".nm").textContent=info.nm;
+  b.querySelector(".ds").textContent=info.ds;
+  b.classList.remove("show");void b.offsetWidth;b.classList.add("show");
+  clearTimeout(powerBanner._t);
+  powerBanner._t=setTimeout(()=>b.classList.remove("show"),1900);
+}
+function updatePowerBar(){
+  const now=Date.now(),chips=[];
+  const remain=until=>Math.max(0,Math.ceil((until-now)/1000));
+  if(powers.xpUntil>now)chips.push(`💎 XP x3 <b>${remain(powers.xpUntil)}s</b>`);
+  if(powers.coinUntil>now)chips.push(`🪙 Moedas x2 <b>${remain(powers.coinUntil)}s</b>`);
+  if(powers.furyUntil>now)chips.push(`🔥 Fúria <b>${remain(powers.furyUntil)}s</b>`);
+  if(powers.freezeUntil>now)chips.push(`❄️ Congelado <b>${remain(powers.freezeUntil)}s</b>`);
+  if(powers.shield>0)chips.push(`🛡️ Escudo <b>x${powers.shield}</b>`);
+  if(powers.aim>0)chips.push(`🎯 Mira <b>${powers.aim}</b>`);
+  $("powerBar").innerHTML=chips.map(c=>`<div class="powerChip">${c}</div>`).join("");
+  document.body.classList.toggle("frozen",powers.freezeUntil>now);
+  document.body.classList.toggle("fury",powers.furyUntil>now);
+}
+function updateLives(){
+  $("livesHud").textContent="❤️".repeat(Math.max(0,Math.min(9,lives)))+(lives>9?"+"+(lives-9):"")||"💔";
+  armor=Math.max(0,Math.min(100,lives/6*100));
+}
+function addLives(n){
+  lives=Math.min(12,lives+n);updateLives();
+  const hud=$("livesHud");hud.classList.remove("pop");void hud.offsetWidth;hud.classList.add("pop");
+  praise("+"+n+" ❤️");
+  fireworks(5);
+}
+const PRAISES=["UALLL! 🎆","BOAAA! 🥳","INCRÍVEL! 🔥","ARRASOU! 🎇","UAU! 😱","PERFEITO! ✨","MANDOU BEM! 🚀","ESPETACULAR! 🌈"];
+function praise(txt){
+  const el=$("praise");
+  el.textContent=txt||PRAISES[Math.floor(Math.random()*PRAISES.length)];
+  el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
+  clearTimeout(praise._t);
+  praise._t=setTimeout(()=>el.classList.remove("show"),1250);
+}
+function fireworks(n){
+  if(settings.reduceFx)n=Math.ceil(n/2);
+  const icons=["🎆","🎇","✨","🥳","🔥","⭐","🎉"];
+  for(let i=0;i<n;i++){
+    setTimeout(()=>{
+      const x=Math.random()*scene.clientWidth,y=scene.clientHeight*(.12+Math.random()*.3);
+      const el=document.createElement("div");el.className="firework";
+      el.textContent=icons[Math.floor(Math.random()*icons.length)];
+      el.style.left=x+"px";el.style.top=y+"px";fx.appendChild(el);
+      el.animate([
+        {transform:"translate(-50%,50%) scale(.4)",opacity:1},
+        {transform:"translate(-50%,-90px) scale(1.7) rotate(20deg)",opacity:0}
+      ],{duration:950,easing:"ease-out"}).onfinish=()=>el.remove();
+      burst(x,y,26,true);
+      explosionFx(x,y,false);
+    },i*180);
+  }
+}
+function grantPower(type){
+  const now=Date.now();
+  powerBanner(type);levelSound();buzz([50,40,50,40,120]);
+  if(type==="xp")powers.xpUntil=Math.min(now+180000,Math.max(now,powers.xpUntil)+60000);
+  if(type==="coins")powers.coinUntil=Math.min(now+180000,Math.max(now,powers.coinUntil)+60000);
+  if(type==="fury")powers.furyUntil=Math.min(now+90000,Math.max(now,powers.furyUntil)+30000);
+  if(type==="freeze")powers.freezeUntil=Math.min(now+36000,Math.max(now,powers.freezeUntil)+12000);
+  if(type==="shield")powers.shield=Math.min(9,powers.shield+3);
+  if(type==="aim")powers.aim=Math.min(36,powers.aim+12);
+  if(type==="life1")addLives(1);
+  if(type==="life2")addLives(2);
+  if(type==="life3")addLives(3);
+  if(type==="rain"){
+    for(let i=0;i<5;i++)setTimeout(()=>earnCoins(12,Math.random()*scene.clientWidth,scene.clientHeight*.25),i*220);
+  }
+  if(type==="explosion"){
+    const cx=scene.clientWidth/2,cy=scene.clientHeight*.4;
+    explosionFx(cx,cy,true);
+    setTimeout(()=>explosionFx(cx-90,cy-50,true),130);
+    setTimeout(()=>explosionFx(cx+90,cy-30,true),260);
+    setTimeout(()=>explosionFx(cx,cy-100,true),390);
+    burst(cx,cy,settings.reduceFx?30:110,true);
+    airLetterEls.forEach((el,i)=>setTimeout(()=>shootAirLetter(i),i*70));
+    score+=300*multiplier();
+    earnCoins(25*multiplier(),cx,cy);
+    damageMonster(70+level*8);
+    scene.classList.remove("shake");void scene.offsetWidth;scene.classList.add("shake");
+    monsterSay("word");
+  }
+  updatePowerBar();updateHUD();
+}
+function randomPower(){
+  const pool=["xp","coins","shield","freeze","fury","aim","rain","life1","life1","life1","life2","life2","life3"];
+  grantPower(pool[Math.floor(Math.random()*pool.length)]);
+}
+function damageArmor(amount){
+  if(powers.shield>0){
+    powers.shield--;updatePowerBar();
+    floatText(scene.clientWidth/2,scene.clientHeight*.3,"🛡️ ESCUDO BLOQUEOU!","#7dd3fc",28);
+    praise("ESCUDO! 🛡️");
+    buzz(40);return;
+  }
+  lives=Math.max(0,lives-1);
+  updateLives();
+  const hud=$("livesHud");hud.classList.remove("pop");void hud.offsetWidth;hud.classList.add("pop");
+  floatText(scene.clientWidth/2,scene.clientHeight*.3,lives>0?"💔 -1 VIDA · restam "+lives:"💔 SEM VIDAS!","#ff3b6b",32);
+}
+function updateTier(){
+  const t=multiplier();
+  document.body.dataset.tier=t;
+  if(t>lastTier&&state==="playing"){
+    const b=$("comboBanner");
+    b.textContent=t===16?"🌈 FULL FEVER x16!":t===10?"🔥 x10 INSANO!":t===6?"😱 x6 UAU!":t===3?"⚡ x3!":"✨ x"+t+"!";
+    b.classList.remove("show");void b.offsetWidth;b.classList.add("show");
+    const comboBonus=t*25;score+=comboBonus;
+    course[lang].xp+=t;lessonXp+=t;todayStats().xp+=t;
+    floatText(scene.clientWidth/2,scene.clientHeight*.34,"🎁 BÔNUS DE COMBO +"+comboBonus,"#ffd23e",30);
+    earnCoins(t*2,scene.clientWidth/2,scene.clientHeight*.36);
+    burst(scene.clientWidth/2,scene.clientHeight*.3,settings.reduceFx?14:44,true);
+    praise(t>=6?"UALLL! 🎆":t>=4?"BOAAA! 🥳":undefined);
+    fireworks(t>=6?7:4);
+    scene.animate([{filter:"brightness(1.7)"},{filter:"brightness(1)"}],{duration:420});
+    buzz([40,30,40,30,90]);
+    levelSound();
+    if(t>=6){
+      const wasBoss=monster.classList.contains("bossSize");
+      setMonsterVariant(wasBoss||t>=10||settings.difficulty==="extreme");
+      monster.classList.remove("rising");void monster.offsetWidth;monster.classList.add("rising");
+      floatText(scene.clientWidth/2,scene.clientHeight*.24,"👹 O MONSTRO MUDOU!","#ff86c8",30);
+      monsterSay(t>=10?"boss":"hit");
+    }
+    const reward={2:"aim",3:"xp",4:"explosion",6:"coins",10:"freeze",16:"rain"}[t];
+    if(reward)setTimeout(()=>{if(state==="playing")grantPower(reward);},700);
+    const lifeReward={3:"life1",4:"life1",6:"life2",10:"life2",16:"life3"}[t];
+    if(lifeReward)setTimeout(()=>{if(state==="playing")grantPower(lifeReward);},1500);
+    if(t===6)setTimeout(()=>{if(state==="playing")grantPower("shield");},3400);
+    if(t===10)setTimeout(()=>{if(state==="playing")grantPower("fury");},3400);
+    if(t===16)setTimeout(()=>{if(state==="playing")grantPower("xp");},3400);
+  }
+  lastTier=t;
+}
+function renderWord(errIdx=-1){
+  wordEl.innerHTML=[...word].map((c,i)=>{
+    const cls=i<typed?"done":i===errIdx?"err":i===typed?"next":"";
+    return `<span class="${cls}">${c}</span>`;
+  }).join("");
+}
+function updateHint(){
+  Object.values(keyEls).forEach(k=>k.classList.remove("hint"));
+  if(settings.hint&&state==="playing"&&word[typed]&&keyEls[word[typed]])keyEls[word[typed]].classList.add("hint");
+}
+function refreshAccentRow(){
+  const needed=settings.accents||lang==="es"||ACCENT_RE.test(word||"");
+  const row=accentRowEl();if(row)row.style.display=needed?"flex":"none";
+  if(keyEls["Ç"])keyEls["Ç"].style.display=(settings.accents||(word||"").includes("Ç"))?"":"none";
+}
+function buzz(pattern){if(settings.vibe&&navigator.vibrate)try{navigator.vibrate(pattern);}catch(e){}}
+function updateHUD(){
+  $("scoreVal").textContent=String(score).padStart(5,"0");
+  const cv=$("comboVal");cv.textContent="x"+multiplier()+(combo>1?" · "+combo:"");
+  $("armorVal").textContent="❤️ x"+lives;
+  $("armorFill").style.width=Math.max(0,Math.min(100,lives/6*100))+"%";
+  updateLives();
+  $("hpFill").style.width=Math.max(0,monsterHP/monsterMax*100)+"%";
+  const bc=$("bigCombo");
+  bc.innerHTML=combo+"<small>COMBO x"+multiplier()+"</small>";
+  bc.classList.toggle("show",combo>=5);
+  updateCoins();
+  updateTier();
+}
+function scenePos(el){
+  const s=scene.getBoundingClientRect(),r=el.getBoundingClientRect();
+  return{x:r.left-s.left+r.width/2,y:r.top-s.top+r.height/2};
+}
+function updateCoins(){
+  $("coinVal").textContent=learn.coins;
+  const cs=$("coinStat");if(cs)cs.textContent=learn.coins;
+}
+function earnCoins(n,x,y){
+  if(Date.now()<powers.coinUntil)n*=2;
+  learn.coins+=n;updateCoins();
+  const hud=$("coinHud");hud.classList.remove("pop");void hud.offsetWidth;hud.classList.add("pop");
+  const s=scene.getBoundingClientRect();
+  const count=settings.reduceFx?4:Math.min(16,4+Math.floor(n/4));
+  for(let i=0;i<count;i++){
+    const c=document.createElement("div");c.className="coinFly";c.textContent="🪙";
+    c.style.left=(x-13)+"px";c.style.top=(y-13)+"px";fx.appendChild(c);
+    const spreadX=(Math.random()-.5)*150,spreadY=-40-Math.random()*90;
+    c.animate([
+      {transform:"translate(0,0) scale(.6) rotateY(0deg)",opacity:1},
+      {transform:`translate(${spreadX}px,${spreadY}px) scale(1.15) rotateY(360deg)`,opacity:1,offset:.45},
+      {transform:`translate(${64-x}px,${92-y}px) scale(.55) rotateY(720deg)`,opacity:.9}
+    ],{duration:780+Math.random()*320,delay:i*35,easing:"cubic-bezier(.2,.7,.3,1)"}).onfinish=()=>c.remove();
+  }
+  floatText(x,y-54,"+"+n+" 🪙","#ffd23e",27);
+}
+function explosionFx(x,y,big){
+  const ring=document.createElement("div");ring.className="shockwave";
+  ring.style.left=x+"px";ring.style.top=y+"px";fx.appendChild(ring);
+  const size=big?300:150;
+  ring.animate([
+    {width:"18px",height:"18px",opacity:1,borderWidth:"9px"},
+    {width:size+"px",height:size+"px",opacity:0,borderWidth:"1px"}
+  ],{duration:big?620:420,easing:"ease-out"}).onfinish=()=>ring.remove();
+  if(big){
+    const fl=document.createElement("div");fl.className="flashFx";fx.appendChild(fl);
+    fl.animate([{opacity:1},{opacity:0}],{duration:380}).onfinish=()=>fl.remove();
+    burst(x,y,settings.reduceFx?18:58,true);
+  }
+}
+function damageNumber(x,y,txt){
+  const d=document.createElement("div");d.className="dmgNum";d.textContent=txt;
+  d.style.left=x+"px";d.style.top=y+"px";
+  d.style.color=["#ffd23e","#ff8a3d","#ff3df2","#7dff6a"][Math.floor(Math.random()*4)];
+  d.style.fontSize=(24+Math.random()*18)+"px";fx.appendChild(d);
+  d.animate([
+    {transform:"translate(-50%,0) scale(.6) rotate(-6deg)",opacity:1},
+    {transform:`translate(${Math.random()*70-35}px,-92px) scale(1.25) rotate(7deg)`,opacity:0}
+  ],{duration:760,easing:"ease-out"}).onfinish=()=>d.remove();
+}
+function shoot(fromEl,big){
+  const s=scene.getBoundingClientRect();
+  const from=fromEl?scenePos(fromEl):{x:s.width/2,y:s.height-10};
+  const m=monster.getBoundingClientRect();
+  const tx=m.left-s.left+m.width*(.35+Math.random()*.3),ty=m.top-s.top+m.height*(.25+Math.random()*.35);
+  const dx=tx-from.x,dy=ty-from.y,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
+  const tr=document.createElement("div");tr.className="tracer";
+  tr.style.left=from.x+"px";tr.style.top=from.y+"px";tr.style.width=len+"px";tr.style.transform=`rotate(${ang}rad)`;
+  if(big){tr.style.height="9px";tr.style.background="linear-gradient(90deg,transparent,#ffd23e,#fff)";tr.style.boxShadow="0 0 18px #ffb03a";}
+  fx.appendChild(tr);
+  tr.animate([{opacity:1},{opacity:0}],{duration:big?260:150,easing:"ease-out"}).onfinish=()=>tr.remove();
+  burst(tx,ty,big?34:12,big);
+  explosionFx(tx,ty,big);
+  damageNumber(tx,ty-10,big?"-"+(90+Math.floor(Math.random()*160)):"-"+(8+Math.floor(Math.random()*22)));
+  monster.classList.add("hit");setTimeout(()=>monster.classList.remove("hit"),90);
+  if(big){monster.classList.remove("shake");void monster.offsetWidth;monster.classList.add("shake");
+    scene.classList.remove("shake");void scene.offsetWidth;scene.classList.add("shake");
+    const fl=$("flash");fl.animate([{opacity:.55},{opacity:0}],{duration:220});}
+  const tur=$("turret");tur.classList.add("fire");setTimeout(()=>tur.classList.remove("fire"),70);
+  return{x:tx,y:ty};
+}
+function burst(x,y,n,big){
+  if(settings.reduceFx)n=Math.ceil(n/3);
+  const colors=big?["#ffd23e","#ff8a3d","#ff453a","#fff"]:["#37e0ff","#aef3ff","#ffd23e","#fff"];
+  for(let i=0;i<n;i++){
+    const p=document.createElement("div");p.className="spark";
+    p.style.left=x+"px";p.style.top=y+"px";p.style.background=colors[i%colors.length];
+    const sz=big?5+Math.random()*8:3+Math.random()*5;p.style.width=p.style.height=sz+"px";
+    fx.appendChild(p);
+    const a=Math.random()*Math.PI*2,d=(big?60:30)+Math.random()*(big?130:60);
+    p.animate([
+      {transform:"translate(-50%,-50%) rotate(0deg)",opacity:1},
+      {transform:`translate(${Math.cos(a)*d-3}px,${Math.sin(a)*d+46}px) rotate(${Math.random()*540-270}deg)`,opacity:0}
+    ],{duration:480+Math.random()*380,easing:"cubic-bezier(.17,.67,.35,1)"}).onfinish=()=>p.remove();
+  }
+}
+function floatText(x,y,txt,color,size){
+  const el=document.createElement("div");el.className="floatTxt";el.textContent=txt;
+  el.style.left=x+"px";el.style.top=y+"px";el.style.color=color;el.style.fontSize=(size||22)+"px";
+  fx.appendChild(el);setTimeout(()=>el.remove(),820);
+}
+function flyLetter(ch,fromEl){
+  if(!fromEl)return;
+  const s=scene.getBoundingClientRect(),from=scenePos(fromEl);
+  const clone=document.createElement("div");clone.className="keyClone";clone.textContent=ch;
+  clone.style.left=(from.x-23)+"px";clone.style.top=(from.y-23)+"px";fx.appendChild(clone);
+  clone.animate([
+    {transform:"translateY(0) rotate(0deg) scale(1)",opacity:1},
+    {transform:`translateY(-${90+Math.random()*60}px) rotate(${Math.random()*160-80}deg) scale(.55)`,opacity:0}
+  ],{duration:560,easing:"cubic-bezier(.2,.7,.3,1)"}).onfinish=()=>clone.remove();
+  const m=monster.getBoundingClientRect();
+  const tx=m.left-s.left+m.width/2,ty=m.top-s.top+m.height*.4;
+  const el=document.createElement("div");el.className="flyLetter";el.textContent=ch;el.style.fontSize="34px";
+  el.style.left=from.x+"px";el.style.top=from.y+"px";fx.appendChild(el);
+  el.animate([
+    {transform:"translate(-50%,-50%) scale(1) rotate(0deg)",opacity:1},
+    {transform:`translate(${tx-from.x-17}px,${ty-from.y-17}px) scale(1.7) rotate(${Math.random()*50-25}deg)`,opacity:.9}
+  ],{duration:300,easing:"cubic-bezier(.3,.7,.4,1)"}).onfinish=()=>el.remove();
+}
+function pressKey(ch,el){
+  if(state!=="playing")return;
+  audio();
+  if(ch===word[typed]){
+    typed++;combo++;bestCombo=Math.max(bestCombo,combo);
+    runCorrect++;runChars++;learn.totalCorrect++;learn.correctStreak++;
+    if(learn.letterErrors[ch]>0)learn.letterErrors[ch]=Math.max(0,learn.letterErrors[ch]-.34);
+    const nowMs=performance.now();
+    typeMeter+=lastCorrectAt&&nowMs-lastCorrectAt<650?13:8;
+    lastCorrectAt=nowMs;updateTypeMeter();
+    shootAirLetter(typed-1);
+    learn.records.correctStreak=Math.max(learn.records.correctStreak,learn.correctStreak);
+    if(combo>=24)bumpGoal("combo8",1);
+    const aimBoost=powers.aim>0?2:1;
+    if(powers.aim>0){powers.aim--;updatePowerBar();}
+    const pts=10*multiplier()*aimBoost;score+=pts;
+    el.classList.add("good");setTimeout(()=>el.classList.remove("good"),140);
+    const hit=shoot(el,false);shotSound(false);flyLetter(ch,el);buzz(14);
+    floatText(hit.x,hit.y-16,"+"+pts,"#ffe14d",19);
+    const cv=$("comboVal");cv.classList.remove("pop");void cv.offsetWidth;cv.classList.add("pop");
+    damageMonster(1.1);
+    if(typed>=word.length)completeWord(el);
+    else{renderWord();updateHint();}
+  }else{
+    combo=0;damageArmor(4);lessonErrors++;wordErrors++;runErrors++;learn.totalErrors++;learn.correctStreak=0;
+    const expected=word[typed];
+    if(expected)learn.letterErrors[expected]=(learn.letterErrors[expected]||0)+1;
+    todayStats().errors++;errSound();buzz(90);
+    typeMeter=Math.max(0,typeMeter-28);updateTypeMeter();
+    if(Math.random()<.5)monsterSay("error");
+    el.classList.add("bad");setTimeout(()=>el.classList.remove("bad"),280);
+    renderWord(typed);setTimeout(()=>renderWord(),220);
+    hurtFx();
+    if(lives<=0)return gameOver();
+  }
+  updateHUD();
+}
+function registerWordResult(completed){
+  const r=wordRecord(word,meaningTxt,lang);
+  r.last=new Date().toISOString();
+  if(completed){
+    r.correct++;runWordsHit++;
+    if(wordErrors===0)r.cleanStreak++;else{r.errors+=wordErrors;r.cleanStreak=0;runWordErrors[word]=(runWordErrors[word]||0)+wordErrors;}
+  }else{
+    r.errors+=Math.max(1,wordErrors);r.cleanStreak=0;
+    runWordErrors[word]=(runWordErrors[word]||0)+Math.max(1,wordErrors);
+  }
+  adaptPerformance(completed&&wordErrors===0,timeLeft>timeTotal*.45);
+}
+function completeWord(el){
+  wordsDone++;learn.totalWords++;todayStats().words++;
+  registerWordResult(true);
+  bumpGoal("words20",1);
+  const bonus=50*multiplier();score+=bonus;
+  const xpGain=(4+multiplier()*2)*(Date.now()<powers.xpUntil?3:1);lessonXp+=xpGain;course[lang].xp+=xpGain;todayStats().xp+=xpGain;
+  const hit=shoot(el,true);shotSound(true);buzz([35,40,70]);
+  fxWord.textContent=FXWORDS[Math.floor(Math.random()*FXWORDS.length)];
+  fxWord.classList.remove("show");void fxWord.offsetWidth;fxWord.classList.add("show");
+  floatText(hit.x,hit.y-40,"+"+bonus+" · 💎+"+xpGain,"#7dff6a",26);
+  earnCoins(3*multiplier(),hit.x,hit.y);
+  if(wordErrors===0&&combo>=10){praise();fireworks(4);}
+  else if(wordErrors===0&&Math.random()<.35)praise();
+  if(Math.random()<.45)monsterSay("word");
+  damageMonster(11+level);
+  if(lesson!==null||mode==="review"||mode==="fav"){
+    lessonIdx++;
+    if(lessonIdx>=lessonTarget)return finishLesson();
+  }else if(wordsDone%5===0){
+    level++;markReached(level-1);
+    armor=Math.min(100,armor+18);levelSound();applyPhase(true);
+    setMonsterVariant(level%5===0);
+    monsterSay(level%5===0?"boss":"start");
+    floatText(scene.clientWidth/2,scene.clientHeight*.3,"FASE "+level+"! 🚀","#ffd23e",36);
+  }
+  pickWord();updateHUD();saveAll();
+}
+function finishLesson(){
+  state="lessonDone";cancelAnimationFrame(rafId);updateHint();
+  const stars=lessonErrors===0?3:lessonErrors<=3?2:1;
+  let prizeHtml="";
+  if(mode==="lesson"&&lesson!==null){
+    const prev=course[lang].done[lesson]||0;
+    course[lang].done[lesson]=Math.max(prev,stars);
+    bumpGoal("lessons3",1);bumpGoal("langs2",1);
+    todayStats().lessons++;
+    if((lesson+1)%5===0)learn.bossKills++;
+    if((lesson+1)%10===0){
+      const key=lang+":"+(lesson+1);
+      if(!learn.prizes[key]){
+        const p=PRIZES[((lesson+1)/10-1)%PRIZES.length];
+        learn.prizes[key]=new Date().toISOString();
+        learn.trophies.push({name:p.trofeu,icon:p.tic,lesson:lesson+1,lang,when:fmtDateTime(new Date())});
+        course[lang].xp+=100;lessonXp+=100;todayStats().xp+=100;
+        prizeHtml=`🎁 PRÊMIO ESPECIAL DA FASE ${lesson+1}!<br>${p.emoji} Roupinha exclusiva: ${p.nome}<br>${p.tic} ${p.trofeu} · 💎 +100 XP`;
+      }
+    }
+  }
+  if(mode==="review")bumpGoal("review1",1);
+  const bonusXp=stars*10;course[lang].xp+=bonusXp;lessonXp+=bonusXp;todayStats().xp+=bonusXp;
+  const streakNow=markStreakToday();
+  recordRun("concluída");
+  clearRun();saveAll();
+  $("lessonStars").textContent="⭐".repeat(stars)+"☆".repeat(3-stars);
+  $("lessonTitle").textContent=lessonErrors===0?"PERFEITO! SEM ERROS! 🎉":mode==="review"?"REVISÃO COMPLETA! 🔁":mode==="fav"?"FAVORITAS COMPLETAS! ⭐":"LIÇÃO COMPLETA!";
+  const label=mode==="lesson"?`Lição ${lesson+1}`:mode==="review"?"Revisão":"Favoritas";
+  $("lessonStats").textContent=`${label} · ${score} pontos · 💎 +${lessonXp} XP · Maior combo: ${bestCombo}`;
+  $("lessonDetail").textContent=runDetailText();
+  $("prizeBox").classList.toggle("hidden",!prizeHtml);
+  if(prizeHtml)$("prizeText").innerHTML=prizeHtml;
+  $("nextLessonBtn").textContent=mode==="lesson"?"▶ PRÓXIMA LIÇÃO":"▶ JOGAR DE NOVO";
+  $("lessonStreak").textContent=`🔥 Ofensiva: ${streakNow} ${streakNow===1?"dia":"dias"} — pode fazer quantas lições quiser hoje!`;
+  $("lessonOverlay").classList.remove("hidden");
+  document.body.classList.remove("battling");
+  levelSound();buzz([60,50,60,50,140]);
+  burst(scene.clientWidth/2,scene.clientHeight*.35,70,true);
+  if(mode==="lesson"&&lesson!==null){
+    markReached(lesson+1);saveAll();
+    const next=lesson+1;
+    $("nextLessonBtn").textContent=`▶ FASE ${next+1} AUTOMÁTICA…`;
+    clearTimeout(finishLesson._auto);
+    finishLesson._auto=setTimeout(()=>{
+      if(state==="lessonDone")startLesson(next);
+    },prizeHtml?4200:2300);
+  }
+}
+function damageMonster(d){
+  if(Date.now()<powers.furyUntil)d*=3;
+  monsterHP-=d;
+  if(monsterHP<=0){
+    score+=500*level;learn.kills++;
+    const s=scene.getBoundingClientRect(),m=monster.getBoundingClientRect();
+    const cx=m.left-s.left+m.width/2,cy=m.top-s.top+m.height/2;
+    burst(cx,cy,settings.reduceFx?28:95,true);
+    explosionFx(cx,cy,true);
+    setTimeout(()=>explosionFx(cx-60,cy-40,true),140);
+    setTimeout(()=>explosionFx(cx+60,cy-20,true),280);
+    earnCoins(monster.classList.contains("bossSize")?120+level*15:30+level*6,cx,cy);
+    praise("DERROTOU! 🎉");fireworks(8);
+    setTimeout(()=>{if(state==="playing")randomPower();},1200);
+    floatText(s.width/2,s.height*.34,"MONSTRO DERROTADO! +"+(500*level),"#ffd23e",30);
+    shotSound(true);levelSound();
+    monsterMax=Math.round(monsterMax*1.35)+20;monsterHP=monsterMax;
+    buzz([80,50,80,50,200]);
+    monster.classList.add("dying");
+    setTimeout(()=>{
+      monster.classList.remove("dying");
+      setMonsterVariant(lesson!==null&&(lesson+1)%5===0);
+      monster.classList.add("rising");
+      setTimeout(()=>monster.classList.remove("rising"),850);
+    },1000);
+  }
+}
+const MONSTERS=[
+ {name:"KAIJU DO PORTO",boss:"REI KAIJU",art:`
+  <path d="M70 300 L86 190 Q60 150 78 108 L96 138 Q104 84 150 74 Q196 84 204 138 L222 108 Q240 150 214 190 L230 300Z" fill="#2e2a4a"/>
+  <path d="M96 300 L108 205 Q150 188 192 205 L204 300Z" fill="#453d6e"/>
+  <g class="armL"><path d="M84 150 Q34 176 26 232 L52 240 Q62 202 96 188Z" fill="#2e2a4a"/></g>
+  <g class="armR"><path d="M216 150 Q266 176 274 232 L248 240 Q238 202 204 188Z" fill="#2e2a4a"/></g>
+  <path d="M104 92 L92 44 L126 76 L150 30 L174 76 L208 44 L196 92 Q150 66 104 92Z" fill="#1d1933"/>
+  <ellipse cx="150" cy="118" rx="52" ry="46" fill="#38315c"/>
+  <g class="eye"><circle cx="128" cy="116" r="10" fill="#ffd23e"/><circle cx="128" cy="116" r="4.5" fill="#160f00"/></g>
+  <g class="eye"><circle cx="172" cy="116" r="10" fill="#ffd23e"/><circle cx="172" cy="116" r="4.5" fill="#160f00"/></g>
+  <path d="M112 142 Q150 166 188 142 L182 158 Q150 176 118 158Z" fill="#160f2b"/>
+  <path d="M124 148 l7 14 7-12 M146 154 l6 13 7-13 M166 150 l6 12 7-13" fill="#fff"/>
+  <circle cx="150" cy="196" r="13" fill="#37e0ff"><animate attributeName="r" values="11;15;11" dur="1.6s" repeatCount="indefinite"/></circle>`},
+ {name:"ROBÔ DE GUERRA",boss:"MEGA ROBÔ X",art:`
+  <rect x="82" y="128" width="136" height="172" rx="24" fill="#475569"/>
+  <rect x="104" y="176" width="92" height="84" rx="14" fill="#1e293b"/>
+  <g class="armL"><rect x="34" y="142" width="42" height="128" rx="18" fill="#64748b"/><circle cx="55" cy="282" r="24" fill="#334155"/></g>
+  <g class="armR"><rect x="224" y="142" width="42" height="128" rx="18" fill="#64748b"/><circle cx="245" cy="282" r="24" fill="#334155"/></g>
+  <rect x="88" y="48" width="124" height="92" rx="22" fill="#94a3b8"/>
+  <rect x="142" y="12" width="16" height="42" fill="#64748b"/><circle cx="150" cy="14" r="13" fill="#ff3b6b"/>
+  <g class="eye"><rect x="104" y="82" width="34" height="16" rx="8" fill="#37e0ff"/></g>
+  <g class="eye"><rect x="162" y="82" width="34" height="16" rx="8" fill="#37e0ff"/></g>
+  <path d="M112 118h76" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="150" cy="216" r="24" fill="#ffd23e"><animate attributeName="r" values="20;27;20" dur="1.2s" repeatCount="indefinite"/></circle>`},
+ {name:"DRAGÃO DE FOGO",boss:"DRAGÃO ANCESTRAL",art:`
+  <path d="M82 300 Q70 190 108 138 Q150 104 192 138 Q230 190 218 300Z" fill="#7f1d1d"/>
+  <path d="M108 300 Q116 210 150 196 Q184 210 192 300Z" fill="#f59e0b"/>
+  <path d="M92 150 Q8 120 18 38 Q66 82 112 104Z" fill="#991b1b"/>
+  <path d="M208 150 Q292 120 282 38 Q234 82 188 104Z" fill="#991b1b"/>
+  <ellipse cx="150" cy="104" rx="54" ry="48" fill="#b91c1c"/>
+  <path d="M104 72 L82 24 L124 54 M196 72 L218 24 L176 54" fill="#fde68a"/>
+  <g class="eye"><circle cx="128" cy="102" r="10" fill="#ffd23e"/><circle cx="128" cy="102" r="4" fill="#000"/></g>
+  <g class="eye"><circle cx="172" cy="102" r="10" fill="#ffd23e"/><circle cx="172" cy="102" r="4" fill="#000"/></g>
+  <path d="M112 130 Q150 154 188 130 L180 148 Q150 164 120 148Z" fill="#450a0a"/>
+  <path d="M126 136 l7 15 7-13 M152 142 l6 14 7-14" fill="#fff"/>
+  <circle cx="150" cy="190" r="14" fill="#ff8a3d"><animate attributeName="r" values="11;17;11" dur="1s" repeatCount="indefinite"/></circle>`},
+ {name:"POLVO GIGANTE",boss:"KRAKEN SUPREMO",art:`
+  <path d="M70 190 Q62 70 150 58 Q238 70 230 190 Q196 160 176 196 Q150 162 124 196 Q104 160 70 190Z" fill="#6d28d9"/>
+  <g stroke="#5b21b6" stroke-width="24" fill="none" stroke-linecap="round">
+   <path d="M82 190 Q54 248 78 292"/><path d="M124 198 Q112 258 132 296"/>
+   <path d="M176 198 Q188 258 168 296"/><path d="M218 190 Q246 248 222 292"/></g>
+  <g class="eye"><circle cx="122" cy="122" r="15" fill="#fff"/><circle cx="122" cy="122" r="7" fill="#160f00"/></g>
+  <g class="eye"><circle cx="178" cy="122" r="15" fill="#fff"/><circle cx="178" cy="122" r="7" fill="#160f00"/></g>
+  <ellipse cx="150" cy="158" rx="22" ry="15" fill="#2e1065"/>
+  <circle cx="104" cy="92" r="9" fill="#c4b5fd"/><circle cx="196" cy="92" r="9" fill="#c4b5fd"/>
+  <circle cx="150" cy="196" r="12" fill="#ff86c8"/>`},
+ {name:"DINOSSAURO REX",boss:"REX TITÂNICO",art:`
+  <path d="M76 300 L92 176 Q84 110 138 82 L214 96 Q246 116 226 150 L176 158 Q214 190 220 300Z" fill="#166534"/>
+  <path d="M112 300 Q122 208 164 190 Q196 214 202 300Z" fill="#bbf7d0"/>
+  <path d="M92 176 Q30 214 18 286 L76 258Z" fill="#14532d"/>
+  <g class="armL"><path d="M112 196 Q76 216 70 248 L96 252 Q104 224 128 214Z" fill="#166534"/></g>
+  <g class="armR"><path d="M196 196 Q232 216 238 248 L212 252 Q204 224 180 214Z" fill="#166534"/></g>
+  <path d="M118 84 L104 40 L140 66 L158 28 L176 66 L210 42 L202 88 Q158 62 118 84Z" fill="#14532d"/>
+  <g class="eye"><circle cx="164" cy="112" r="10" fill="#ffd23e"/><circle cx="164" cy="112" r="4" fill="#000"/></g>
+  <path d="M150 142 Q196 132 228 148 L214 166 Q176 158 148 160Z" fill="#052e16"/>
+  <path d="M168 146 l7 15 7-13 M194 146 l7 15 7-13" fill="#fff"/>
+  <circle cx="156" cy="206" r="12" fill="#7dff6a"/>`},
+ {name:"FANTASMA PIRATA",boss:"CAPITÃO FANTASMA",art:`
+  <path d="M72 292 Q58 150 92 92 Q150 38 208 92 Q242 150 228 292 L196 258 L168 292 L140 258 L112 292 L88 258Z" fill="#e2e8f0" opacity=".94"/>
+  <path d="M84 92 Q150 38 216 92 L196 66 Q150 44 104 66Z" fill="#17132a"/>
+  <circle cx="150" cy="58" r="17" fill="#fff"/><circle cx="143" cy="56" r="4" fill="#17132a"/><circle cx="157" cy="56" r="4" fill="#17132a"/>
+  <g class="eye"><circle cx="122" cy="124" r="13" fill="#17132a"/><circle cx="122" cy="124" r="5" fill="#37e0ff"/></g>
+  <g class="eye"><circle cx="178" cy="124" r="13" fill="#17132a"/><circle cx="178" cy="124" r="5" fill="#37e0ff"/></g>
+  <ellipse cx="150" cy="166" rx="24" ry="30" fill="#17132a"/>
+  <path d="M78 190 Q30 210 24 252 L58 244 Q70 216 96 206Z" fill="#cbd5e1"/>
+  <path d="M222 190 Q270 210 276 252 L242 244 Q230 216 204 206Z" fill="#cbd5e1"/>
+  <circle cx="150" cy="224" r="13" fill="#a5f3fc"/>`}
+];
+function bossGearArt(){
+  return `<g class="bossGear">
+    <path d="M108 58 L118 18 L140 44 L150 10 L162 44 L184 18 L194 58 Q150 44 108 58Z" fill="#ffc800" stroke="#d9a400" stroke-width="4"/>
+    <circle cx="150" cy="40" r="7" fill="#ff3b6b"/>
+    <path d="M66 150 Q6 118 10 58 Q44 92 78 104Z" fill="#241f3d" opacity=".9"/>
+    <path d="M234 150 Q294 118 290 58 Q256 92 222 104Z" fill="#241f3d" opacity=".9"/>
+  </g>`;
+}
+function setMonsterVariant(boss){
+  let next;
+  do{next=Math.floor(Math.random()*MONSTERS.length);}while(next===monsterType);
+  monsterType=next;
+  const m=MONSTERS[monsterType];
+  monster.innerHTML=m.art+(boss?bossGearArt():"");
+  monster.classList.toggle("bossSize",!!boss);
+  monster.style.setProperty("--hue","0deg");
+  $("monsterName").textContent=(boss?"👑 ":"👹 ")+(boss?m.boss:m.name);
+  if(boss)$("bossName").textContent=m.boss;
+}
+function hurtFx(){
+  const v=$("vignette");v.classList.add("hurt");setTimeout(()=>v.classList.remove("hurt"),220);
+  scene.classList.remove("shake");void scene.offsetWidth;scene.classList.add("shake");
+  buzz(70);
+}
+/* ---------- APRENDIZADO INTELIGENTE ---------- */
+function wordKey(w,l){return (l||lang)+":"+w;}
+function wordRecord(w,meaning,l){
+  const k=wordKey(w,l);
+  if(!learn.words[k])learn.words[k]={word:w,meaning:meaning||"",lang:l||lang,correct:0,errors:0,cleanStreak:0,fav:false,first:new Date().toISOString(),last:null};
+  if(meaning)learn.words[k].meaning=meaning;
+  return learn.words[k];
+}
+function isMastered(r){return r.cleanStreak>=3&&r.correct>=5;}
+function masteredWords(){return Object.values(learn.words).filter(isMastered);}
+function reviewWords(l){
+  return Object.values(learn.words)
+    .filter(r=>(!l||r.lang===l)&&r.errors>0&&!isMastered(r))
+    .sort((a,b)=>(b.errors-b.cleanStreak*2)-(a.errors-a.cleanStreak*2));
+}
+function todayStats(){
+  const t=todayKey();
+  if(!learn.stats[t])learn.stats[t]={xp:0,words:0,errors:0,seconds:0,lessons:0};
+  return learn.stats[t];
+}
+function toast(msg){
+  const el=$("toast");el.innerHTML=msg;el.classList.add("show");
+  clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove("show"),3200);
+}
+function claimRetroPrizes(){
+  let granted=0;
+  ["pt","en","es"].forEach(l=>{
+    Object.keys(course[l].done).forEach(k=>{
+      const lessonNum=+k+1;
+      if(lessonNum%10!==0)return;
+      const key=l+":"+lessonNum;
+      if(learn.prizes[key])return;
+      const p=PRIZES[(lessonNum/10-1)%PRIZES.length];
+      learn.prizes[key]=new Date().toISOString();
+      learn.trophies.push({name:p.trofeu,icon:p.tic,lesson:lessonNum,lang:l,when:fmtDateTime(new Date())});
+      granted++;
+    });
+  });
+  if(granted)setTimeout(()=>toast(`🎁 ${granted} prêmio(s) especial(is) resgatado(s)!<br>Veja na Sala de Conquistas 🏅`),3800);
+}
+function checkAchievements(){
+  ACHIEVEMENTS.forEach(a=>{
+    if(!learn.ach[a.id]&&a.test()){
+      learn.ach[a.id]=new Date().toISOString();
+      toast(`🏅 Conquista desbloqueada!<br>${a.ic} ${a.nm}`);
+      buzz([50,40,50,40,120]);
+    }
+  });
+}
+const GOALS=[
+ {id:"lessons3",nm:"Completar 3 lições",target:3,xp:30},
+ {id:"words20",nm:"Acertar 20 palavras",target:20,xp:25},
+ {id:"combo8",nm:"Conseguir combo x8",target:1,xp:20},
+ {id:"langs2",nm:"Jogar em 2 idiomas",target:2,xp:25},
+ {id:"review1",nm:"Fazer uma revisão",target:1,xp:20}
+];
+function ensureGoals(){
+  const t=todayKey();
+  if(learn.goals.date!==t)learn.goals={date:t,progress:{lessons3:0,words20:0,combo8:0,langs2:[],review1:0},claimed:{}};
+  return learn.goals;
+}
+function goalProgress(id){
+  const p=ensureGoals().progress[id];
+  return Array.isArray(p)?p.length:(p||0);
+}
+function bumpGoal(id,amount){
+  const g=ensureGoals();
+  if(id==="langs2"){
+    if(!g.progress.langs2.includes(lang))g.progress.langs2.push(lang);
+  }else g.progress[id]=Math.min(999,(g.progress[id]||0)+(amount||1));
+  GOALS.forEach(goal=>{
+    if(!g.claimed[goal.id]&&goalProgress(goal.id)>=goal.target){
+      g.claimed[goal.id]=true;course[lang].xp+=goal.xp;todayStats().xp+=goal.xp;
+      toast(`🎯 Meta do dia completa!<br>${goal.nm} · 💎 +${goal.xp} XP`);
+    }
+  });
+}
+function difficultyTimeFactor(){
+  const d=settings.difficulty;
+  if(d==="easy")return 1.4;
+  if(d==="hard")return .8;
+  if(d==="extreme")return .62;
+  if(d==="auto")return Math.max(.72,Math.min(1.35,1-learn.adapt*.09));
+  return 1;
+}
+function adaptPerformance(clean,fast){
+  if(settings.difficulty!=="auto")return;
+  learn.adapt=Math.max(-3,Math.min(3,learn.adapt+(clean?(fast?.45:.2):-.55)));
+}
+function recordRun(result){
+  const duration=Math.max(1,runElapsed());
+  const ppm=Math.round(wordsDone/(duration/60));
+  const accuracy=runCorrect+runErrors?Math.round(runCorrect/(runCorrect+runErrors)*100):100;
+  const r=learn.records;
+  r.score=Math.max(r.score,score);r.combo=Math.max(r.combo,bestCombo);
+  r.words=Math.max(r.words,wordsDone);r.ppm=Math.max(r.ppm,ppm);
+  r.accuracy=Math.max(r.accuracy,accuracy);r.lessons=totalLessons();
+  r.byLang[lang]=Math.max(r.byLang[lang]||0,score);
+  if(mode==="free"||mode==="challenge")r.free=Math.max(r.free,score);
+  learn.history.unshift({when:fmtDateTime(new Date()),lang,mode:mode==="lesson"?"Lição "+(lesson+1):mode,score,words:wordsDone,accuracy,combo:bestCombo,duration:Math.round(duration),result});
+  learn.history=learn.history.slice(0,60);
+  todayStats().seconds+=Math.round(duration);
+  checkAchievements();
+}
+
+/* ---------- RANKING + BACKUP AUTOMÁTICO ---------- */
+function playerName(){return($("nameInput").value||"Jogador").replace(/[<>&"]/g,"").trim().slice(0,16)||"Jogador";}
+function fmtDateTime(d){
+  return d.toLocaleDateString("pt-BR")+" às "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+}
+function fmtDur(sec){
+  sec=Math.max(0,Math.round(sec));
+  return Math.floor(sec/60)+"min "+String(sec%60).padStart(2,"0")+"s";
+}
+function runElapsed(){return elapsedBefore+(state==="playing"?(performance.now()-runStart)/1000:0);}
+function saveAll(){
+  try{
+    localStorage.setItem("dm_best",best);
+    localStorage.setItem("dm_rank",JSON.stringify(rank.slice(0,30)));
+    localStorage.setItem("dm_name",playerName());
+    localStorage.setItem("dm_muted",muted?"1":"0");
+    localStorage.setItem("dm_course",JSON.stringify(course));
+    localStorage.setItem("dm_settings",JSON.stringify(settings));
+    localStorage.setItem("dm_streak",JSON.stringify(streak));
+    localStorage.setItem("dm_time",JSON.stringify(appTime));
+    localStorage.setItem("dm_lang",lang);
+    localStorage.setItem("dm_outfit",outfit);
+    localStorage.setItem("dm_learn",JSON.stringify(learn));
+    if(state==="playing"||state==="paused"){
+      savedRun={level,score,combo,bestCombo,armor,lives,monsterHP,monsterMax,wordsDone,word,nextWordTxt,typed,lesson,lessonQueue,lessonIdx,lessonTarget,lessonErrors,lessonXp,lang,mode,runCorrect,runErrors,elapsed:runElapsed(),savedAt:new Date().toISOString()};
+      localStorage.setItem("dm_run",JSON.stringify(savedRun));
+    }
+  }catch(e){}
+}
+function clearRun(){savedRun=null;try{localStorage.removeItem("dm_run");}catch(e){}refreshContinue();}
+function refreshContinue(){
+  const b=$("continueBtn"),b2=$("continueMapBtn");
+  if(savedRun&&savedRun.score>=0){
+    b.classList.remove("hidden");b2.classList.remove("hidden");
+    const phase=savedRun.lesson!==null&&savedRun.lesson!==undefined?savedRun.lesson+1:savedRun.level;
+    const label=`▶ CONTINUAR DA FASE ${phase} · ${savedRun.score} pts`;
+    b.textContent=label;b2.textContent=label;
+  }else{b.classList.add("hidden");b2.classList.add("hidden");}
+}
+function renderRank(){
+  const list=$("rankList");
+  if(!rank.length){list.innerHTML='<p style="text-align:center;color:#dfe4ff">Nenhuma partida ainda.<br>Jogue a primeira e entre pro ranking! 🎮</p>';return;}
+  const medals=["🥇","🥈","🥉"];
+  list.innerHTML=rank.slice(0,10).map((r,i)=>`
+    <div class="rankRow">
+      <div class="pos">${medals[i]||(i+1)+"º"}</div>
+      <div><div class="who">${r.name}</div><div class="when">🗓️ ${r.when} · ⏱️ ${fmtDur(r.duration||0)}</div></div>
+      <div class="pts">${r.score} pts<small>Fase ${r.level} · Combo ${r.bestCombo} · ${r.words} palavras</small></div>
+    </div>`).join("");
+}
+function exportBackup(){
+  saveAll();
+  const data={jogo:"Digitação Maluca",versao:4,exportadoEm:new Date().toISOString(),best,rank,name:playerName(),muted,run:savedRun,course,settings,streak,appTime,lang,outfit,learn};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="digitacao-maluca-backup.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function importBackup(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const d=JSON.parse(reader.result);
+      if(d.jogo!=="Digitação Maluca")throw new Error("arquivo inválido");
+      best=d.best||0;rank=Array.isArray(d.rank)?d.rank:[];muted=!!d.muted;savedRun=d.run||null;
+      if(d.course)course=Object.assign(course,d.course);
+      if(d.settings)Object.assign(settings,d.settings);
+      if(d.streak)Object.assign(streak,d.streak);
+      if(d.appTime)Object.assign(appTime,d.appTime);
+      if(d.lang)lang=d.lang;if(d.outfit)outfit=d.outfit;
+      if(d.learn)learn=Object.assign(learn,d.learn);
+      $("nameInput").value=d.name||"";$("muteBtn").textContent=muted?"🔇":"🔊";
+refreshSettings();refreshAccentRow();renderMap();renderProfile();
+      if(best>0)$("bestLine").textContent="🏆 Recorde: "+best+" pontos";
+      saveAll();refreshContinue();renderRank();
+      alert("✅ Backup restaurado! Ranking, recorde e progresso voltaram.");
+    }catch(e){alert("❌ Esse arquivo não é um backup válido do Digitação Maluca.");}
+  };
+  reader.readAsText(file);
+}
+function loop(ts){
+  if(state!=="playing")return;
+  const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;
+  if(typeMeter>0){typeMeter=Math.max(0,typeMeter-dt*9);updateTypeMeter();}
+  if(ts-lastSave>1500){lastSave=ts;saveAll();}
+  if(ts-lastRoar>11000){lastRoar=ts;monster.classList.remove("roar");void monster.offsetWidth;monster.classList.add("roar");shotSound(false);monsterSay("hit");}
+  if(multiplier()===16&&ts-(loop._fever||0)>850){loop._fever=ts;burst(Math.random()*scene.clientWidth,scene.clientHeight*.22,16,true);}
+  if(Date.now()>=powers.freezeUntil)timeLeft-=dt;
+  if(ts-(loop._power||0)>500){loop._power=ts;updatePowerBar();}
+  const frac=Math.max(0,timeLeft/timeTotal),fill=$("timerFill");
+  fill.style.transform=`scaleX(${frac})`;fill.classList.toggle("low",frac<.3);
+  if(timeLeft<=0){
+    combo=0;damageArmor(10);lessonErrors++;wordErrors++;runErrors++;learn.totalErrors++;learn.correctStreak=0;
+    registerWordResult(false);
+    errSound();hurtFx();
+    floatText(scene.clientWidth/2,scene.clientHeight*.42,"⏰ TEMPO ESGOTADO!","#ff6b5e",26);
+    if(lives<=0)return gameOver();
+    if(lesson!==null||mode==="review"||mode==="fav"){
+      lessonIdx++;
+      if(lessonIdx>=lessonTarget)return finishLesson();
+    }
+    pickWord();updateHUD();
+  }
+  rafId=requestAnimationFrame(loop);
+}
+function hideAllScreens(){
+  ["mapScreen","profileScreen","settingsScreen","vocabScreen","achScreen"].forEach(id=>$(id).classList.add("hidden"));
+  $("startOverlay").classList.add("hidden");$("overOverlay").classList.add("hidden");
+  $("pauseOverlay").classList.add("hidden");$("rankOverlay").classList.add("hidden");$("lessonOverlay").classList.add("hidden");
+}
+let runWordErrors={},runWordsHit=0;
+function resetRunStats(){runCorrect=0;runErrors=0;runChars=0;runWordErrors={};runWordsHit=0;}
+function runDetailText(){
+  const entries=Object.entries(runWordErrors).sort((a,b)=>b[1]-a[1]);
+  const worst=entries.length?` · Palavra que mais errou: ${entries[0][0]} (${entries[0][1]}x)`:" · Nenhuma palavra errada! 🎉";
+  const total=runCorrect+runErrors;
+  const acc=total?Math.round(runCorrect/total*100):100;
+  return `✅ Acertos: ${runCorrect} letras · ${runWordsHit} palavras · ❌ Erros: ${runErrors} · Precisão: ${acc}%${worst}`;
+}
+const BOSS_NAMES=["REI DO PORTO","DEVORADOR DE LETRAS","TITÃ DO VULCÃO","GUARDIÃO DO GELO","FÚRIA DA FLORESTA","IMPERADOR NEON","SENHOR DAS RUÍNAS","MESTRE DO COMBO"];
+function beginBattle(boss){
+  hideAllScreens();
+  document.body.classList.add("battling");
+  applyPhase(true);refreshAccentRow();
+  pickWord();updateHUD();saveAll();
+  if(boss){
+    state="intro";monsterSay("boss");
+    $("bossName").textContent=BOSS_NAMES[(level-1)%BOSS_NAMES.length];
+    $("bossIntro").classList.remove("hidden");
+    buzz([80,50,80,50,180]);shotSound(true);
+    clearTimeout(beginBattle._t);
+    beginBattle._t=setTimeout(endBossIntro,1900);
+  }else{
+    state="playing";monsterSay("start");
+    lastTs=performance.now();cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
+  }
+}
+function endBossIntro(){
+  if(state!=="intro")return;
+  clearTimeout(beginBattle._t);
+  $("bossIntro").classList.add("hidden");
+  state="playing";runStart=performance.now();
+  lastTs=performance.now();cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
+}
+function startGame(){
+  audio();
+  mode=challengeTarget>0&&mode==="challenge"?"challenge":"free";
+  lesson=null;lessonErrors=0;lessonXp=0;resetRunStats();
+  level=currentLesson()+1;markReached(level-1);
+  score=0;combo=0;bestCombo=0;armor=100;lives=Math.max(6,lives);wordsDone=0;
+  monsterMax=100+level*15;monsterHP=monsterMax;
+  word="";nextWordTxt="";elapsedBefore=0;runStart=performance.now();lastTier=1;lastRoar=performance.now();
+  setMonsterVariant(false);
+  beginBattle();
+}
+function startLesson(n){
+  audio();
+  mode="lesson";challengeTarget=0;
+  lesson=n;markReached(n);lessonErrors=0;lessonXp=0;wordsDone=0;resetRunStats();
+  level=Math.floor(n/5)+1;
+  score=0;combo=0;bestCombo=0;armor=100;lives=Math.max(6,lives);
+  const boss=(n+1)%5===0;
+  monsterMax=boss?170+level*25:100+level*15;monsterHP=monsterMax;
+  word="";nextWordTxt="";elapsedBefore=0;runStart=performance.now();lastTier=1;lastRoar=performance.now();
+  buildLessonQueue();
+  setMonsterVariant(boss);
+  beginBattle(boss);
+}
+function startSpecial(kind){
+  audio();
+  let entries=[];
+  if(kind==="review")entries=reviewWords().map(r=>[r.word,r.meaning,r.lang]);
+  else entries=Object.values(learn.words).filter(r=>r.fav).map(r=>[r.word,r.meaning,r.lang]);
+  if(!entries.length){
+    toast(kind==="review"?"🔁 Nenhuma palavra para revisar ainda.<br>Continue jogando!":"⭐ Nenhuma favorita ainda.<br>Favorite palavras no vocabulário!");
+    return;
+  }
+  const sameLang=entries.filter(e=>e[2]===lang);
+  if(sameLang.length)entries=sameLang;else lang=entries[0][2];
+  mode=kind;challengeTarget=0;lesson=null;lessonErrors=0;lessonXp=0;wordsDone=0;resetRunStats();
+  level=Math.max(1,Math.floor(currentLesson()/5)+1);
+  score=0;combo=0;bestCombo=0;armor=100;lives=Math.max(6,lives);monsterMax=130;monsterHP=130;
+  word="";nextWordTxt="";elapsedBefore=0;runStart=performance.now();lastTier=1;lastRoar=performance.now();
+  buildLessonQueue(entries.slice(0,30));
+  setMonsterVariant(false);
+  beginBattle(false);
+}
+function startChallenge(){
+  challengeTarget=Math.max(best,learn.records.score,1);
+  mode="challenge";
+  startGame();
+}
+function continueGame(){
+  if(!savedRun)return startGame();
+  audio();
+  ({level,score,combo,bestCombo,armor,monsterHP,monsterMax,wordsDone}=savedRun);
+  lives=Math.max(6,savedRun.lives||6);updateLives();
+  word=savedRun.word||"";nextWordTxt=savedRun.nextWordTxt||"";elapsedBefore=savedRun.elapsed||0;
+  lesson=(savedRun.lesson===undefined?null:savedRun.lesson);
+  lessonQueue=savedRun.lessonQueue||[];lessonIdx=savedRun.lessonIdx||0;lessonTarget=savedRun.lessonTarget||lessonQueue.length||10;
+  lessonErrors=savedRun.lessonErrors||0;lessonXp=savedRun.lessonXp||0;
+  mode=savedRun.mode||(lesson!==null?"lesson":"free");
+  runCorrect=savedRun.runCorrect||0;runErrors=savedRun.runErrors||0;
+  if(savedRun.lang)lang=savedRun.lang;
+  runStart=performance.now();lastTier=multiplier();lastRoar=performance.now();
+  hideAllScreens();document.body.classList.add("battling");
+  state="playing";applyPhase(true);refreshAccentRow();
+  setMonsterVariant(lesson!==null&&(lesson+1)%5===0);
+  if(!word)pickWord();
+  else{
+    typed=Math.min(savedRun.typed||0,Math.max(0,word.length-1));
+    if(!nextWordTxt)nextWordTxt=randomWord(word);
+    timeTotal=Math.max(3.2,word.replace(/ /g,"").length*.85);timeLeft=timeTotal;
+    document.querySelector("#nextWord b").textContent=nextWordTxt;
+    const entry=lessonQueue[lessonIdx];
+    meaningTxt=entry?entry[1]:"";
+    $("meaning").textContent=lang==="pt"?`💡 ${meaningTxt}`:`${LANGS[lang].flag} significa: ${meaningTxt}`;
+    $("lessonProgress").textContent=lesson!==null?`${LANGS[lang].flag} LIÇÃO ${lesson+1} · PALAVRA ${lessonIdx+1}/10`:`${LANGS[lang].flag} MODO LIVRE · FASE ${level}`;
+    renderWord();updateHint();
+  }
+  updateHUD();
+  lastTs=performance.now();cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
+}
+function gameOver(){
+  const duration=runElapsed();
+  state="over";cancelAnimationFrame(rafId);updateHint();
+  const isBest=score>best;
+  if(isBest)best=score;
+  rank.push({name:playerName(),score,level,bestCombo,words:wordsDone,duration:Math.round(duration),when:fmtDateTime(new Date())});
+  rank.sort((a,b)=>b.score-a.score);rank=rank.slice(0,30);
+  recordRun("derrota");
+  const stoppedPhase=lesson!==null?lesson+1:level;
+  markReached(stoppedPhase-1);
+  armor=100;lives=6;combo=0;
+  savedRun={level,score,combo:0,bestCombo,armor:100,lives:6,monsterHP:monsterMax,monsterMax,wordsDone,word,nextWordTxt,typed:0,lesson,lessonQueue,lessonIdx,lessonTarget,lessonErrors,lessonXp,lang,mode,runCorrect,runErrors,elapsed:duration,savedAt:new Date().toISOString(),checkpoint:true};
+  try{localStorage.setItem("dm_run",JSON.stringify(savedRun));}catch(e){}
+  saveAll();refreshContinue();
+  $("overStats").textContent=`Pontos: ${score} · Você parou na Fase ${stoppedPhase} · Maior combo: ${bestCombo}`;
+  $("overDetail").textContent=runDetailText();
+  $("restartBtn2").textContent=`▶ CONTINUAR DA FASE ${stoppedPhase}`;
+  $("overBest").textContent=(isBest?"🏆 Novo recorde! ":"Recorde: "+best+" pontos · ")+`⏱️ Você jogou por ${fmtDur(duration)} e entrou pro ranking.`;
+  $("overTitle").textContent=lesson!==null?"O MONSTRO VENCEU! 👹":"FIM DE JOGO";
+  $("overOverlay").classList.remove("hidden");
+  document.body.classList.remove("battling");
+  shotSound(true);buzz([120,60,120,60,260]);
+}
+/* ---------- MAPA, PERFIL, OFENSIVA, TEMPO ---------- */
+function todayKey(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function markStreakToday(){
+  const today=todayKey();
+  if(streak.last!==today){
+    const y=new Date();y.setDate(y.getDate()-1);
+    streak.count=(streak.last===todayKey(y))?streak.count+1:1;
+    streak.last=today;
+    if(!streak.days.includes(today))streak.days.push(today);
+    streak.days=streak.days.slice(-60);
+  }
+  return streak.count;
+}
+function currentLesson(){
+  const done=course[lang].done;let n=0;
+  while(done[n])n++;
+  return Math.max(n,course[lang].reached||0);
+}
+function markReached(lessonIdx){
+  course[lang].reached=Math.max(course[lang].reached||0,lessonIdx);
+}
+function prizeOutfits(){
+  return Object.keys(learn.prizes).map(k=>{
+    const milestone=+k.split(":")[1],p=PRIZES[(milestone/10-1)%PRIZES.length];
+    return{id:"prize_"+k,emoji:p.emoji,acc:p.acc,bg:p.bg,lvl:1,nome:p.nome,prize:true};
+  });
+}
+function outfitObj(){return OUTFITS.concat(prizeOutfits()).find(o=>o.id===outfit)||OUTFITS[0];}
+function renderAvatar(){
+  const o=outfitObj();
+  $("miniAvatar").textContent=o.emoji;$("miniAvatar").style.background=o.bg;
+  const big=$("bigAvatar");
+  $("bigAvatarEmoji").textContent=o.emoji;big.style.background=o.bg;
+  $("avatarAccessory").textContent=o.acc;
+}
+function renderMap(){
+  document.querySelectorAll(".langBtn").forEach(b=>b.classList.toggle("active",b.dataset.lang===lang));
+  $("xpStat").textContent=totalXp();
+  updateCoins();
+  $("streakStat").textContent=streak.count;
+  $("timeStat").textContent=fmtDur(appTime.today);
+  renderAvatar();
+  const cur=currentLesson(),unit=Math.floor(cur/5)+1,section=Math.floor((unit-1)/6)+1;
+  $("bannerS1").textContent=`SEÇÃO ${section}, UNIDADE ${unit} · ${LANGS[lang].flag} ${LANGS[lang].name}`;
+  $("bannerS2").textContent=UNIT_NAMES[(unit-1)%UNIT_NAMES.length];
+  $("bannerS3").textContent=`Lição ${cur+1} liberada · 10 palavras por lição · sem limite por dia!`;
+  const path=$("path");path.innerHTML="";
+  const start=0,end=cur+24;
+  const offsets=[0,52,86,52,0,-52,-86,-52];
+  for(let n=start;n<=end;n++){
+    if(n>start&&n%5===0){
+      const sep=document.createElement("div");sep.className="pathSep";
+      sep.textContent=`Unidade ${Math.floor(n/5)+1} · ${UNIT_NAMES[Math.floor(n/5)%UNIT_NAMES.length]}`;
+      path.appendChild(sep);
+    }
+    const stars=course[lang].done[n]||0,boss=(n+1)%5===0,prize=(n+1)%10===0;
+    const wrap=document.createElement("div");wrap.className="nodeWrap";wrap.id="lessonNode-"+n;
+    wrap.style.transform=`translateX(${offsets[n%offsets.length]}px)`;
+    const btn=document.createElement("button");
+    btn.className="node"+(boss?" boss":"")+(prize?" prize":"")+(stars?" done":n<=cur?" current":" locked");
+    btn.textContent=prize?"🎁":boss?"👑":stars?"⭐":n<=cur?"▶":"🔒";
+    btn.setAttribute("aria-label","Lição "+(n+1));
+    if(n<=cur)btn.addEventListener("click",()=>startLesson(n));
+    const lab=document.createElement("div");lab.className="nodeLabel";
+    lab.textContent=(prize?"PRÊMIO · ":boss?"CHEFÃO · ":"")+"Lição "+(n+1);
+    const st=document.createElement("div");st.className="nodeStars";
+    st.textContent=stars?"⭐".repeat(stars):"";
+    wrap.append(btn,lab,st);
+    if(n===cur){
+      const mascot=document.createElement("div");mascot.className="mapMascot";
+      mascot.textContent=outfitObj().emoji;wrap.appendChild(mascot);
+    }
+    path.appendChild(wrap);
+  }
+  requestAnimationFrame(()=>{
+    const curEl=document.getElementById("lessonNode-"+cur);
+    if(curEl)curEl.scrollIntoView({block:"center"});
+  });
+}
+function renderProfile(){
+  renderAvatar();
+  $("profileName").value=playerName()==="Jogador"?"":playerName();
+  const lvl=playerLevel(),xp=totalXp();
+  const curBase=xpForLevel(lvl),nextBase=xpForLevel(lvl+1);
+  $("levelTitle").textContent="Nível "+lvl+" · "+outfitObj().nome;
+  $("xpFill").style.width=Math.min(100,(xp-curBase)/(nextBase-curBase)*100)+"%";
+  $("xpText").textContent=`💎 ${xp} XP · faltam ${nextBase-xp} XP para o nível ${lvl+1}`;
+  $("profStreak").textContent=streak.count;
+  $("profXp").textContent=xp;
+  $("profLessons").textContent=Object.keys(course.pt.done).length+Object.keys(course.en.done).length+Object.keys(course.es.done).length;
+  $("profTime").textContent=fmtDur(appTime.total);
+  const names=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],today=new Date();
+  $("weekRow").innerHTML=[...Array(7)].map((_,i)=>{
+    const d=new Date();d.setDate(today.getDate()-(6-i));
+    const on=streak.days.includes(todayKey(d));
+    return `<div class="dayDot${on?" on":""}${i===6?" today":""}"><span>${on?"🔥":"·"}</span>${names[d.getDay()]}</div>`;
+  }).join("");
+  const rev=reviewWords().length,mast=masteredWords().length;
+  $("reviewInfo").innerHTML=`🔁 <b>${rev}</b> palavra(s) para revisar · 🏆 <b>${mast}</b> dominada(s) · 📖 <b>${Object.keys(learn.words).length}</b> no vocabulário`;
+  $("outfitRow").innerHTML="";
+  OUTFITS.concat(prizeOutfits()).forEach(o=>{
+    const locked=lvl<o.lvl;
+    const b=document.createElement("button");
+    b.className="outfit"+(outfit===o.id?" active":"")+(locked?" locked":"");
+    b.style.background=o.bg;b.innerHTML=`${o.emoji}<small>${locked?"Nv "+o.lvl:o.nome}</small>`;
+    b.addEventListener("click",()=>{
+      if(locked){alert(`🔒 A roupinha ${o.nome} desbloqueia no nível ${o.lvl}. Você está no nível ${lvl}.`);return;}
+      outfit=o.id;saveAll();renderProfile();renderMap();buzz(30);
+    });
+    $("outfitRow").appendChild(b);
+  });
+}
+function refreshSettings(){
+  $("accentSwitch").classList.toggle("on",settings.accents);
+  $("soundSwitch").classList.toggle("on",!muted);
+  $("vibeSwitch").classList.toggle("on",settings.vibe);
+  $("hintSwitch").classList.toggle("on",settings.hint);
+  $("fxSwitch").classList.toggle("on",settings.reduceFx);
+  $("fx3dSwitch").classList.toggle("on",settings.fx3d);
+  document.querySelectorAll("#diffRow .segBtn").forEach(b=>b.classList.toggle("active",b.dataset.diff===settings.difficulty));
+}
+function renderVocab(){
+  const q=($("vocabSearch").value||"").toLowerCase();
+  let list=Object.values(learn.words);
+  if(vocabFilter==="fav")list=list.filter(r=>r.fav);
+  else if(vocabFilter==="review")list=list.filter(r=>r.errors>0&&!isMastered(r));
+  else if(vocabFilter==="master")list=list.filter(isMastered);
+  else if(vocabFilter!=="all")list=list.filter(r=>r.lang===vocabFilter);
+  if(q)list=list.filter(r=>r.word.toLowerCase().includes(q)||r.meaning.toLowerCase().includes(q));
+  list.sort((a,b)=>b.errors-a.errors||a.word.localeCompare(b.word));
+  $("vocabCount").textContent=list.length?`${list.length} palavra(s) · 🔁 ${reviewWords().length} para revisar · 🏆 ${masteredWords().length} dominadas`:"Nenhuma palavra aqui ainda. Jogue uma lição para aprender!";
+  $("vocabList").innerHTML="";
+  list.slice(0,120).forEach(r=>{
+    const row=document.createElement("div");row.className="vocabRow";
+    const state=isMastered(r)?'<span class="badge master">🏆 Dominada</span>':r.errors>0?'<span class="badge review">🔁 Revisar</span>':'<span class="badge">🌱 Nova</span>';
+    row.innerHTML=`<div><div class="w">${LANGS[r.lang].flag} ${r.word} ${state}</div>
+      <div class="m">${r.meaning} · ✅ ${r.correct} acertos · ❌ ${r.errors} erros<br>Aprendida em ${new Date(r.first).toLocaleDateString("pt-BR")}</div></div>`;
+    const fav=document.createElement("button");fav.className="favBtn";fav.textContent=r.fav?"⭐":"☆";
+    fav.setAttribute("aria-label","Favoritar "+r.word);
+    fav.addEventListener("click",()=>{r.fav=!r.fav;saveAll();renderVocab();buzz(25);});
+    row.appendChild(fav);
+    $("vocabList").appendChild(row);
+  });
+}
+function renderAchievements(){
+  checkAchievements();
+  const tr=$("trophyRow");
+  tr.innerHTML=learn.trophies.length?learn.trophies.map(t=>
+    `<div class="trophy"><div class="ic">${t.icon}</div><div class="nm">${t.name}<br>Fase ${t.lesson} ${LANGS[t.lang].flag}<br>${t.when}</div></div>`).join("")
+    :'<p style="color:#8fa6ad;font-weight:800">Nenhum troféu ainda.<br>Complete a fase 10 para ganhar o primeiro! 🎁</p>';
+  const cur=currentLesson(),nextPrize=Math.ceil((cur+1)/10)*10;
+  $("nextPrize").textContent=`🎁 Próximo prêmio especial na fase ${nextPrize} — faltam ${nextPrize-cur} lição(ões) no curso ${LANGS[lang].name}`;
+  ensureGoals();
+  $("goalsList").innerHTML=GOALS.map(g=>{
+    const p=Math.min(goalProgress(g.id),g.target),done=learn.goals.claimed[g.id];
+    return `<div class="goalRow"><span>${done?"✅":"🎯"} ${g.nm}</span><span>${p}/${g.target} · 💎${g.xp}</span></div>`;
+  }).join("");
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d;});
+  const maxXp=Math.max(10,...days.map(d=>(learn.stats[todayKey(d)]||{}).xp||0));
+  $("xpChart").innerHTML=days.map(d=>{
+    const xp=(learn.stats[todayKey(d)]||{}).xp||0;
+    return `<div class="barCol"><small>${xp}</small><div class="bar" style="height:${Math.max(4,xp/maxXp*78)}px"></div><small>${["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d.getDay()]}</small></div>`;
+  }).join("");
+  const acc=learn.totalCorrect+learn.totalErrors?Math.round(learn.totalCorrect/(learn.totalCorrect+learn.totalErrors)*100):100;
+  $("statsLine").innerHTML=`🎯 Precisão geral: ${acc}% · ✅ ${learn.totalCorrect} letras certas · ❌ ${learn.totalErrors} erros<br>📖 ${Object.keys(learn.words).length} palavras aprendidas · 🏆 ${masteredWords().length} dominadas · 👹 ${learn.bossKills} chefões derrotados`;
+  const r=learn.records;
+  $("recordsList").innerHTML=[
+    ["Maior pontuação",r.score+" pts"],["Maior combo",r.combo],
+    ["Palavras numa partida",r.words],["Velocidade",r.ppm+" PPM"],
+    ["Melhor precisão",r.accuracy+"%"],["Lições concluídas",totalLessons()],
+    ["Acertos seguidos",r.correctStreak],["Modo Livre",r.free+" pts"],
+    ["🇧🇷 Português",(r.byLang.pt||0)+" pts"],["🇺🇸 English",(r.byLang.en||0)+" pts"],["🇪🇸 Español",(r.byLang.es||0)+" pts"]
+  ].map(([k,v])=>`<div class="goalRow"><span>${k}</span><span>${v}</span></div>`).join("");
+  $("achGrid").innerHTML=ACHIEVEMENTS.map(a=>{
+    const got=learn.ach[a.id];
+    return `<div class="achCard${got?"":" locked"}"><div class="ic">${a.ic}</div><div class="nm">${a.nm}</div><div class="ds">${a.ds}${got?"<br>✅ "+new Date(got).toLocaleDateString("pt-BR"):""}</div></div>`;
+  }).join("");
+  $("historyList").innerHTML=learn.history.length?learn.history.slice(0,15).map(h=>
+    `<div class="goalRow"><span>${LANGS[h.lang].flag} ${h.mode}<br><small style="color:#8fa6ad">${h.when} · ${h.result}</small></span><span>${h.score} pts<br><small>${h.words} palavras · ${h.accuracy}% · combo ${h.combo} · ${fmtDur(h.duration)}</small></span></div>`).join("")
+    :'<p style="color:#8fa6ad;font-weight:800">Nenhuma partida ainda.</p>';
+}
+function showScreen(id){
+  ["mapScreen","profileScreen","settingsScreen","vocabScreen","achScreen"].forEach(s=>$(s).classList.toggle("hidden",s!==id));
+  document.body.classList.remove("battling");
+  $("navMap").classList.toggle("active",id==="mapScreen");
+  $("navProfile").classList.toggle("active",id==="profileScreen");
+  $("navVocab").classList.toggle("active",id==="vocabScreen");
+  $("navAch").classList.toggle("active",id==="achScreen");
+  $("navSettings").classList.toggle("active",id==="settingsScreen");
+  if(id==="mapScreen")renderMap();
+  if(id==="profileScreen")renderProfile();
+  if(id==="settingsScreen")refreshSettings();
+  if(id==="vocabScreen")renderVocab();
+  if(id==="achScreen")renderAchievements();
+}
+document.querySelectorAll(".langBtn").forEach(b=>b.addEventListener("click",()=>{
+  lang=b.dataset.lang;refreshAccentRow();saveAll();renderMap();buzz(20);
+}));
+$("navMap").addEventListener("click",()=>showScreen("mapScreen"));
+$("navVocab").addEventListener("click",()=>showScreen("vocabScreen"));
+$("navAch").addEventListener("click",()=>showScreen("achScreen"));
+$("vocabSearch").addEventListener("input",renderVocab);
+document.querySelectorAll("#vocabLangFilter .segBtn").forEach(b=>b.addEventListener("click",()=>{
+  vocabFilter=b.dataset.vf;
+  document.querySelectorAll("#vocabLangFilter .segBtn").forEach(x=>x.classList.toggle("active",x===b));
+  renderVocab();
+}));
+$("reviewBtn").addEventListener("click",()=>startSpecial("review"));
+$("reviewBtn2").addEventListener("click",()=>startSpecial("review"));
+$("favPlayBtn").addEventListener("click",()=>startSpecial("fav"));
+$("vocabBtn2").addEventListener("click",()=>showScreen("vocabScreen"));
+$("challengeBtn").addEventListener("click",startChallenge);
+$("bossIntro").addEventListener("click",endBossIntro);
+$("navProfile").addEventListener("click",()=>showScreen("profileScreen"));
+$("navSettings").addEventListener("click",()=>showScreen("settingsScreen"));
+$("navRank").addEventListener("click",openRank);
+$("miniAvatar").addEventListener("click",()=>showScreen("profileScreen"));
+document.querySelectorAll("[data-back]").forEach(b=>b.addEventListener("click",()=>showScreen("mapScreen")));
+$("accentSwitch").addEventListener("click",()=>{settings.accents=!settings.accents;refreshSettings();refreshAccentRow();saveAll();buzz(25);});
+$("soundSwitch").addEventListener("click",()=>{muted=!muted;$("muteBtn").textContent=muted?"🔇":"🔊";refreshSettings();saveAll();});
+$("vibeSwitch").addEventListener("click",()=>{settings.vibe=!settings.vibe;refreshSettings();saveAll();buzz(60);});
+$("hintSwitch").addEventListener("click",()=>{settings.hint=!settings.hint;refreshSettings();updateHint();saveAll();});
+$("fxSwitch").addEventListener("click",()=>{settings.reduceFx=!settings.reduceFx;refreshSettings();saveAll();});
+$("fx3dSwitch").addEventListener("click",()=>{settings.fx3d=!settings.fx3d;refreshSettings();resetTilt();saveAll();});
+document.querySelectorAll("#diffRow .segBtn").forEach(b=>b.addEventListener("click",()=>{
+  settings.difficulty=b.dataset.diff;refreshSettings();saveAll();buzz(25);
+}));
+$("replaySplashBtn").addEventListener("click",()=>showSplash(true));
+$("exportBtn3").addEventListener("click",exportBackup);
+$("importBtn2").addEventListener("click",()=>$("importFile").click());
+$("profileName").addEventListener("change",e=>{$("nameInput").value=e.target.value;saveAll();});
+$("nextLessonBtn").addEventListener("click",()=>{
+  clearTimeout(finishLesson._auto);
+  if(mode==="review"||mode==="fav")startSpecial(mode);
+  else startLesson((lesson||0)+1);
+});
+$("lessonMapBtn").addEventListener("click",()=>{clearTimeout(finishLesson._auto);$("lessonOverlay").classList.add("hidden");showScreen("mapScreen");});
+/* tempo no aplicativo */
+if(appTime.date!==todayKey()){appTime.date=todayKey();appTime.today=0;}
+setInterval(()=>{
+  if(document.hidden)return;
+  if(appTime.date!==todayKey()){appTime.date=todayKey();appTime.today=0;}
+  appTime.total++;appTime.today++;
+  $("timeStat").textContent=fmtDur(appTime.today);
+  if(appTime.total%10===0)saveAll();
+},1000);
+
+$("startBtn").addEventListener("click",startGame);
+$("continueBtn").addEventListener("click",continueGame);
+$("continueMapBtn").addEventListener("click",continueGame);
+$("freeBtn").addEventListener("click",()=>{mode="free";challengeTarget=0;startGame();});
+$("mapStartBtn").addEventListener("click",()=>{
+  const el=document.getElementById("lessonNode-0");
+  if(el)el.scrollIntoView({behavior:"smooth",block:"center"});
+});
+$("mapCurrentBtn").addEventListener("click",()=>{
+  const el=document.getElementById("lessonNode-"+currentLesson());
+  if(el)el.scrollIntoView({behavior:"smooth",block:"center"});
+});
+function openRank(){renderRank();$("rankOverlay").classList.remove("hidden");}
+$("rankBtn").addEventListener("click",openRank);
+$("rankBtn2").addEventListener("click",openRank);
+$("rankCloseBtn").addEventListener("click",()=>$("rankOverlay").classList.add("hidden"));
+$("exportBtn").addEventListener("click",exportBackup);
+$("exportBtn2").addEventListener("click",exportBackup);
+$("importBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value="";});
+$("nameInput").addEventListener("change",saveAll);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)saveAll();});
+window.addEventListener("pagehide",saveAll);
+function retryCurrent(){
+  if(savedRun&&savedRun.checkpoint)return continueGame();
+  if(mode==="review"||mode==="fav")startSpecial(mode);
+  else if(lesson!==null)startLesson(lesson);
+  else startGame();
+}
+$("restartBtn1").addEventListener("click",retryCurrent);
+$("restartBtn2").addEventListener("click",retryCurrent);
+$("pauseMapBtn").addEventListener("click",()=>{saveAll();showScreen("mapScreen");});
+$("overMapBtn").addEventListener("click",()=>{$("overOverlay").classList.add("hidden");showScreen("mapScreen");});
+$("pauseBtn").addEventListener("click",()=>{
+  if(state==="playing"){elapsedBefore=runElapsed();state="paused";cancelAnimationFrame(rafId);saveAll();$("pauseOverlay").classList.remove("hidden");}
+});
+$("resumeBtn").addEventListener("click",()=>{
+  if(state==="paused"){state="playing";runStart=performance.now();$("pauseOverlay").classList.add("hidden");lastTs=performance.now();rafId=requestAnimationFrame(loop);}
+});
+$("muteBtn").addEventListener("click",e=>{muted=!muted;e.currentTarget.textContent=muted?"🔇":"🔊";saveAll();});
+document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("dblclick",e=>e.preventDefault());
+$("nameInput").value=localStorage.getItem("dm_name")||"";
+muted=localStorage.getItem("dm_muted")==="1";$("muteBtn").textContent=muted?"🔇":"🔊";
+word="MONSTRO";nextWordTxt="CORAÇÃO";
+document.querySelector("#nextWord b").textContent=nextWordTxt;
+applyPhase(false);setMonsterVariant(false);renderWord();updateHUD();refreshContinue();
+/* ---------- 3D, VOZ E FALA DO MONSTRO ---------- */
+function resetTilt(){
+  document.documentElement.style.setProperty("--rx","0deg");
+  document.documentElement.style.setProperty("--ry","0deg");
+  document.documentElement.style.setProperty("--px","0px");
+  document.documentElement.style.setProperty("--py","0px");
+}
+let tiltRaf=0;
+function applyTilt(clientX,clientY){
+  if(!settings.fx3d||settings.reduceFx)return;
+  if(tiltRaf)return;
+  tiltRaf=requestAnimationFrame(()=>{
+    tiltRaf=0;
+    const nx=(clientX/window.innerWidth-.5)*2,ny=(clientY/window.innerHeight-.5)*2;
+    const r=document.documentElement.style;
+    r.setProperty("--ry",(nx*7).toFixed(2)+"deg");
+    r.setProperty("--rx",(-ny*5).toFixed(2)+"deg");
+    r.setProperty("--px",(nx*14).toFixed(1)+"px");
+    r.setProperty("--py",(ny*10).toFixed(1)+"px");
+  });
+}
+document.addEventListener("pointermove",e=>applyTilt(e.clientX,e.clientY),{passive:true});
+document.addEventListener("touchmove",e=>{if(e.touches[0])applyTilt(e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+document.addEventListener("pointerleave",resetTilt);
+const MONSTER_LINES={
+  start:["RAWR! Quero ver digitar! 😤","Você não passa daqui! 👹","Meus ouvidos já doem… 🎧"],
+  hit:["Ai! 😖","Isso coçou! 😤","Para com isso! 💢"],
+  word:["AAAAH! 💥","Minha armadura! 😱","Você digita rápido! ⚡"],
+  error:["HAHA! Errou! 😂","Foi quase! 😏","Assim eu gosto! 👹"],
+  boss:["EU SOU O CHEFÃO! 👑","Ninguém me derrota! 🔥"]
+};
+function monsterSay(kind){
+  const lines=MONSTER_LINES[kind]||MONSTER_LINES.hit;
+  const el=$("monsterSpeech");
+  el.textContent=lines[Math.floor(Math.random()*lines.length)];
+  el.classList.add("show");
+  clearTimeout(monsterSay._t);
+  monsterSay._t=setTimeout(()=>el.classList.remove("show"),1700);
+}
+function speakWord(){
+  if(!word||!("speechSynthesis" in window)){toast("🔊 Seu navegador não tem voz disponível.");return;}
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(word.toLowerCase());
+    u.lang=lang==="en"?"en-US":lang==="es"?"es-ES":"pt-BR";
+    u.rate=.82;u.pitch=1.05;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+$("speakBtn").addEventListener("click",e=>{e.stopPropagation();audio();speakWord();buzz(20);});
+
+/* ---------- ABERTURA ---------- */
+function showSplash(replay){
+  const splash=$("splash");
+  splash.classList.remove("gone");splash.style.display="flex";
+  const title="DIGITAÇÃO MALUCA";
+  const colors=["#58cc02","#1cb0f6","#ffc800","#ff86c8","#ff9600","#a5ed6e"];
+  $("splashTitle").innerHTML=[...title].map((ch,i)=>
+    ch===" "?"<br>":`<span style="color:${colors[i%colors.length]};animation-delay:${.55+i*.07}s">${ch}</span>`).join("");
+  splash.querySelectorAll(".flyLetterSplash").forEach(e=>e.remove());
+  "ABCDEFGHÇÃÕ".split("").forEach((ch,i)=>{
+    const s=document.createElement("span");s.className="flyLetterSplash";s.textContent=ch;
+    s.style.left=(6+i*8)+"%";s.style.bottom="12%";
+    s.style.color=colors[i%colors.length];s.style.fontSize=(20+Math.random()*22)+"px";
+    s.style.animationDelay=(i*.14)+"s";
+    splash.appendChild(s);
+  });
+  clearTimeout(showSplash._t);
+  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  showSplash._t=setTimeout(hideSplash,reduced?900:3400);
+}
+function hideSplash(){
+  clearTimeout(showSplash._t);
+  const splash=$("splash");
+  splash.classList.add("gone");
+  setTimeout(()=>{splash.style.display="none";},480);
+}
+$("skipSplash").addEventListener("click",e=>{e.stopPropagation();hideSplash();});
+$("splash").addEventListener("click",hideSplash);
+
+refreshSettings();refreshAccentRow();
+(function(){const y=new Date();y.setDate(y.getDate()-1);
+  if(streak.last&&streak.last!==todayKey()&&streak.last!==todayKey(y))streak.count=0;})();
+claimRetroPrizes();
+renderMap();renderProfile();
+showScreen("mapScreen");
+showSplash(false);
+</script>
+</body>
+</html>
